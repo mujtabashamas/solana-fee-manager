@@ -1,0 +1,14 @@
+Deploy Program
+solana program deploy ./target/deploy/fee_manager.so --keypair ./keys/deployer.json
+
+Verify Anchor IDL
+anchor idl init --filepath ./target/idl/fee_manager.json <PROGRAM_ID> --provider.cluster <RPC_URL>  --provider.wallet ./keys/deployer.json
+
+Transfer Program Upgrade Authority
+solana program set-upgrade-authority --skip-new-upgrade-authority-signer-check <PROGRAM_ID> --new-upgrade-authority <NEW_AUTHORITY_PUBKEY> --keypair <OLD_AUTHORITY_KEYPAIR>
+
+Show Buffers
+solana program show --buffers -k ./keys/deployer.json 
+
+Close Buffers
+solana program close --buffers -k ./keys/deployer.json

@@ -1,0 +1,30 @@
+{
+  "license": "ISC",
+  "scripts": {
+    "lint:fix": "prettier */*.js \"*/**/*{.js,.ts}\" -w",
+    "lint": "prettier */*.js \"*/**/*{.js,.ts}\" --check",
+    "setup": "chmod +x setup.sh & ./setup.sh",
+    "log:pda": "yarn run ts-node ./tasks/logs/pdas.ts",
+    "log:state": "yarn run ts-node ./tasks/logs/state.ts",
+    "program:init": "yarn run ts-node ./tasks/instructions/initialize_config.ts",
+    "program:updateConfig": "yarn run ts-node ./tasks/instructions/update_config.ts",
+    "program:pause": "yarn run ts-node ./tasks/instructions/pause.ts",
+    "program:setRatios": "yarn run ts-node ./tasks/instructions/set_ratios.ts",
+    "program:splitFees": "yarn run ts-node ./tasks/instructions/split_fees.ts",
+    "program:migrateFunds": "yarn run ts-node ./tasks/instructions/migrate_funds.ts",
+    "program:payout": "yarn run ts-node ./tasks/instructions/payout.ts"
+  },
+  "dependencies": {
+    "@coral-xyz/anchor": "^0.30.1"
+  },
+  "devDependencies": {
+    "chai": "^4.3.4",
+    "mocha": "^9.0.3",
+    "ts-mocha": "^10.0.0",
+    "@types/bn.js": "^5.1.0",
+    "@types/chai": "^4.3.0",
+    "@types/mocha": "^9.0.0",
+    "typescript": "^4.3.5",
+    "prettier": "^2.6.2"
+  }
+}
