@@ -5,8 +5,8 @@ use anchor_lang::prelude::*;
 pub struct SetRatiosEvent {
     /// Basis points allocated to cashback vault.
     pub cashback_bps: u16,
-    /// Basis points allocated to the lottery vault.
-    pub lottery_bps: u16,
+    /// Basis points allocated to the giveaway vault.
+    pub giveaway_bps: u16,
     /// Basis points allocated to referral vault.
     pub referral_bps: u16,
     /// Basis points allocated to the safety reserve vault.

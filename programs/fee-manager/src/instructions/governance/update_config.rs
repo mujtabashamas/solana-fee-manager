@@ -1,12 +1,22 @@
 use anchor_lang::prelude::*;
 
-use crate::{errors::ErrorCode, events::UpdateConfigEvent, states::*};
+use crate::{
+    constants::GOVERNANCE_INTERVAL,
+    errors::ErrorCode, 
+    events::UpdateConfigEvent, 
+    states::*
+};
 
 /// Accounts required to perform an update on the configuration.
 #[derive(Accounts)]
 pub struct UpdateConfig<'info> {
     /// The configuration account that will be updated.
-    #[account(mut, seeds = [Config::CONFIG_SEED_PREFIX], bump)]
+    #[account(
+        mut,
+        seeds = [Config::CONFIG_SEED_PREFIX],
+        bump,
+        constraint = !config_account.paused @ ErrorCode::Paused
+    )]
     pub config_account: Box<Account<'info, Config>>,
 
     /// The governance account, ensuring only the authorized governance can update settings.
@@ -36,8 +46,16 @@ pub struct UpdateConfigParams {
 /// # Constraints  
 /// - Caller must match the `config_account.governance`.  
 /// - Only fields explicitly provided in `params` will be updated (i.e., `Option<Pubkey>`)
+/// - Rate limiting applies to governance operations.
 pub fn update_config(ctx: Context<UpdateConfig>, params: UpdateConfigParams) -> Result<()> {
     let config_account = &mut ctx.accounts.config_account;
+
+    // Rate limiting check for governance operations
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now - config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
+        ErrorCode::OperationTooFrequent
+    );
 
     // Apply updates only if the corresponding parameter is provided.
     if let Some(governance) = params.governance {
@@ -47,6 +65,9 @@ pub fn update_config(ctx: Context<UpdateConfig>, params: UpdateConfigParams) -> 
     if let Some(distributor) = params.distributor {
         config_account.distributor = distributor;
     }
+
+    // Update governance operation timestamp
+    config_account.update_governance_timestamp()?;
 
     // Emit an event to log the updated configs.
     emit!(UpdateConfigEvent {

@@ -6,25 +6,36 @@
     "setup": "chmod +x setup.sh & ./setup.sh",
     "log:pda": "yarn run ts-node ./tasks/logs/pdas.ts",
     "log:state": "yarn run ts-node ./tasks/logs/state.ts",
-    "program:init": "yarn run ts-node ./tasks/instructions/initialize_config.ts",
+    "program:init": "yarn run ts-node ./tasks/instructions/init_raw.ts",
     "program:updateConfig": "yarn run ts-node ./tasks/instructions/update_config.ts",
     "program:pause": "yarn run ts-node ./tasks/instructions/pause.ts",
     "program:setRatios": "yarn run ts-node ./tasks/instructions/set_ratios.ts",
     "program:splitFees": "yarn run ts-node ./tasks/instructions/split_fees.ts",
     "program:migrateFunds": "yarn run ts-node ./tasks/instructions/migrate_funds.ts",
-    "program:payout": "yarn run ts-node ./tasks/instructions/payout.ts"
+    "program:payout": "yarn run ts-node ./tasks/instructions/payout.ts",
+    "deploy:multisig": "ts-node scripts/deploy_multisig.ts",
+    "test:all": "yarn run ts-mocha -p ./tsconfig.json -t 1000000 ./tests/index.ts -r ./tests/fixtures/hooks.ts",
+    "test:features": "ts-node scripts/test_all_features.ts",
+    "test:verbose": "ts-node scripts/run_tests_verbose.ts",
+    "test:quick": "yarn run ts-mocha -p ./tsconfig.json -t 1000000 ./tests/index.ts -r ./tests/fixtures/hooks.ts --grep 'quick'",
+    "test:governance": "yarn run ts-mocha -p ./tsconfig.json -t 1000000 ./tests/governance/index.ts -r ./tests/fixtures/hooks.ts",
+    "test:distributor": "yarn run ts-mocha -p ./tsconfig.json -t 1000000 ./tests/distributor/index.ts -r ./tests/fixtures/hooks.ts",
+    "test:deployer": "yarn run ts-mocha -p ./tsconfig.json -t 1000000 ./tests/deployer/index.ts -r ./tests/fixtures/hooks.ts",
+    "test:integration": "yarn run ts-mocha -p ./tsconfig.json -t 1000000 ./tests/integration/index.ts -r ./tests/fixtures/hooks.ts"
   },
   "dependencies": {
-    "@coral-xyz/anchor": "^0.30.1"
+    "@coral-xyz/anchor": "0.31.1",
+    "@solana/web3.js": "^1.98.4"
   },
   "devDependencies": {
-    "chai": "^4.3.4",
-    "mocha": "^9.0.3",
-    "ts-mocha": "^10.0.0",
     "@types/bn.js": "^5.1.0",
     "@types/chai": "^4.3.0",
     "@types/mocha": "^9.0.0",
-    "typescript": "^4.3.5",
-    "prettier": "^2.6.2"
+    "chai": "^4.3.4",
+    "mocha": "^9.0.3",
+    "prettier": "^2.6.2",
+    "ts-mocha": "^10.0.0",
+    "ts-node": "^10.9.1",
+    "typescript": "^4.3.5"
   }
 }

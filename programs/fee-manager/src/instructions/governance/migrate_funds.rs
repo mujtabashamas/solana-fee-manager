@@ -1,20 +1,34 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    errors::ErrorCode, events::MigrateFundsEvent, states::*, types::vault::VaultType,
+    constants::GOVERNANCE_INTERVAL,
+    errors::ErrorCode, 
+    events::MigrateFundsEvent, 
+    states::*, 
+    types::vault::VaultType,
     utils::sol::transfer_sol_from_vault,
 };
 
 /// Accounts required to migrate funds from a specific vault to a destination account
 #[derive(Accounts)]
+#[instruction(vault_type: VaultType)]
 pub struct MigrateFunds<'info> {
     /// Configuration account containing governance authority
-    #[account(seeds = [Config::CONFIG_SEED_PREFIX], bump)]
+    #[account(
+        seeds = [Config::CONFIG_SEED_PREFIX],
+        bump,
+        constraint = !config_account.paused @ ErrorCode::Paused
+    )]
     pub config_account: Box<Account<'info, Config>>,
 
     /// Vault PDA holding the funds to be migrated.
     /// CHECK: Validated against derived PDA inside the handler
-    #[account(mut)]
+    #[account(
+        mut,
+        seeds = [vault_type.as_seed(), b"program", crate::ID.as_ref()],
+        bump,
+        seeds::program = crate::ID
+    )]
     pub vault: AccountInfo<'info>,
 
     /// Destination account to receive the migrated SOL.
@@ -42,15 +56,23 @@ pub struct MigrateFunds<'info> {
 /// - `vault` must be the correct PDA derived from `vault_type`.  
 /// - `vault` must hold more lamports than the rent-exempt amount.  
 /// - Only non-rent-exempt balance will be transferred.
+/// - Rate limiting applies to governance operations.
 pub fn migrate_funds(ctx: Context<MigrateFunds>, vault_type: VaultType) -> Result<()> {
-    let seed = vault_type.as_seed();
+    let config_account = &mut ctx.accounts.config_account;
+
+    // Rate limiting check for governance operations
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now - config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
+        ErrorCode::OperationTooFrequent
+    );
+
     let vault = &ctx.accounts.vault;
 
-    let (expected_pda, bump) = Pubkey::find_program_address(&[seed], ctx.program_id);
-    require_keys_eq!(vault.key(), expected_pda, ErrorCode::InvalidVaultPDA);
-
     let rent_exempt = Rent::get()?.minimum_balance(0);
-    let vault_balance = vault.lamports().checked_sub(rent_exempt).unwrap();
+    let vault_balance = vault.lamports()
+        .checked_sub(rent_exempt)
+        .expect("Vault balance should always be >= rent exempt amount");
     require!(vault_balance > 0, ErrorCode::InsufficientLamports);
 
     transfer_sol_from_vault(
@@ -58,8 +80,11 @@ pub fn migrate_funds(ctx: Context<MigrateFunds>, vault_type: VaultType) -> Resul
         ctx.accounts.destination.to_account_info(),
         ctx.accounts.system_program.to_account_info(),
         vault_balance,
-        &[&[seed, &[bump]]],
+        &[&[vault_type.as_seed(), b"program", crate::ID.as_ref()], &[&[ctx.bumps.vault]]]
     )?;
+
+    // Update governance operation timestamp
+    config_account.update_governance_timestamp()?;
 
     // Emit an event to log the migration details
     emit!(MigrateFundsEvent {

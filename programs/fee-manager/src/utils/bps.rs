@@ -27,18 +27,18 @@ pub fn check_bps(bps: u16) -> Result<()> {
 /// Returns `ErrorCode::InvalidBpsSum` if the total of all fee bps fields
 /// does not exactly equal `MAX_FEE_BASIS_POINTS`.
 pub fn check_total_bps<'info>(config: &Box<Account<'info, Config>>) -> Result<()> {
-    let total_fee_bps: u16 = [
-        config.cashback_bps,
-        config.referral_bps,
-        config.lottery_bps,
-        config.safety_reserve_bps,
-        config.treasury_bps,
+    let total_fee_bps: u32 = [
+        config.cashback_bps as u32,
+        config.referral_bps as u32,
+        config.giveaway_bps as u32,
+        config.safety_reserve_bps as u32,
+        config.treasury_bps as u32,
     ]
     .iter()
     .sum();
 
     require!(
-        total_fee_bps == MAX_FEE_BASIS_POINTS,
+        total_fee_bps == MAX_FEE_BASIS_POINTS as u32,
         ErrorCode::InvalidBpsSum
     );
 

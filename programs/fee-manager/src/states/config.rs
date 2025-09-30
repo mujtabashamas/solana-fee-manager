@@ -15,8 +15,8 @@ pub struct Config {
     pub paused: bool,
     /// The fee split ratio allocated to the cashback vault, in basis points (bps).
     pub cashback_bps: u16,
-    /// The fee split ratio allocated to the lottery vault, in basis points (bps).
-    pub lottery_bps: u16,
+    /// The fee split ratio allocated to the giveaway vault, in basis points (bps).
+    pub giveaway_bps: u16,
     /// The fee split ratio allocated to the referral vault, in basis points (bps).
     pub referral_bps: u16,
     /// The fee split ratio allocated to the safety reserve vault, in basis points (bps).
@@ -25,6 +25,10 @@ pub struct Config {
     pub treasury_bps: u16,
     /// The bump seed used to derive the PDA for this configuration account.
     pub bump: u8,
+    /// Timestamp of the last governance operation for rate limiting.
+    pub last_governance_operation: i64,
+    /// Timestamp of the last distributor operation for rate limiting.
+    pub last_distributor_operation: i64,
 }
 
 impl Config {
@@ -40,22 +44,37 @@ impl Config {
         distributor: Pubkey,
         paused: bool,
         cashback_bps: u16,
-        lottery_bps: u16,
+        giveaway_bps: u16,
         referral_bps: u16,
         safety_reserve_bps: u16,
         treasury_bps: u16,
         bump: u8,
-    ) -> Self {
-        Self {
+    ) -> Result<Self> {
+        let now = Clock::get()?.unix_timestamp;
+        Ok(Self {
             governance,
             distributor,
             paused,
             cashback_bps,
-            lottery_bps,
+            giveaway_bps,
             referral_bps,
             safety_reserve_bps,
             treasury_bps,
             bump,
-        }
+            last_governance_operation: now,
+            last_distributor_operation: now,
+        })
+    }
+
+    /// Updates the last governance operation timestamp
+    pub fn update_governance_timestamp(&mut self) -> Result<()> {
+        self.last_governance_operation = Clock::get()?.unix_timestamp;
+        Ok(())
+    }
+
+    /// Updates the last distributor operation timestamp
+    pub fn update_distributor_timestamp(&mut self) -> Result<()> {
+        self.last_distributor_operation = Clock::get()?.unix_timestamp;
+        Ok(())
     }
 }

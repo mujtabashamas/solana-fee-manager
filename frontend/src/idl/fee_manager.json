@@ -1,0 +1,2171 @@
+{
+  "address": "11111111111111111111111111111111",
+  "metadata": {
+    "name": "fee_manager",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Created with Anchor"
+  },
+  "docs": [
+    "`fee_manager` is the main entry point for all fee configuration and distribution logic.",
+    "",
+    "This program enables:",
+    "- Initialization and updating of global configuration",
+    "- Splitting collected fees into categorized vaults",
+    "- Dynamic BPS ratio adjustments",
+    "- Vault-specific payouts and fund migrations",
+    "- Pausing the protocol through governance",
+    "- Multisig-based deployer (super admin) system"
+  ],
+  "instructions": [
+    {
+      "name": "initialize_config",
+      "docs": [
+        "Initializes the config account with governance authority, vault bump seeds, and fee BPS ratios.",
+        "",
+        "# Parameters",
+        "- `params`: A struct containing initial configuration values including BPS settings and bump seeds.",
+        "",
+        "# Access",
+        "Only valid multisig signers can call this."
+      ],
+      "discriminator": [
+        208,
+        127,
+        21,
+        1,
+        194,
+        190,
+        196,
+        70
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "The signer responsible for paying the transaction fees.",
+            "Must be a valid multisig signer."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config_account",
+          "docs": [
+            "The configuration account to initialize.",
+            "Stores fee split ratios and role-specific authorities.",
+            "Initialized with a predefined seed for deterministic address generation."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "multisig_account",
+          "docs": [
+            "The multisig account for deployer operations.",
+            "Must be initialized and valid."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  117,
+                  108,
+                  116,
+                  105,
+                  115,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "const",
+                "value": [
+                  120,
+                  217,
+                  134,
+                  32,
+                  149,
+                  18,
+                  45,
+                  241,
+                  132,
+                  127,
+                  66,
+                  183,
+                  238,
+                  65,
+                  123,
+                  75,
+                  221,
+                  84,
+                  148,
+                  114,
+                  5,
+                  149,
+                  124,
+                  170,
+                  24,
+                  101,
+                  38,
+                  80,
+                  130,
+                  116,
+                  49,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "The system program used for allocating the account."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "InitializeConfigParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_multisig",
+      "docs": [
+        "Initializes the deployer multisig system.",
+        "This must be called before any other operations.",
+        "",
+        "# Parameters",
+        "- `params`: Multisig configuration including signers and threshold",
+        "",
+        "# Access",
+        "Anyone can call this, but it should be called by the intended deployers."
+      ],
+      "discriminator": [
+        220,
+        130,
+        117,
+        21,
+        27,
+        227,
+        78,
+        213
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "The signer responsible for paying the transaction fees.",
+            "This should be one of the intended multisig signers."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "multisig_account",
+          "docs": [
+            "The multisig account to initialize.",
+            "Stores the multisig configuration for the deployer role."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  117,
+                  108,
+                  116,
+                  105,
+                  115,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "const",
+                "value": [
+                  120,
+                  217,
+                  134,
+                  32,
+                  149,
+                  18,
+                  45,
+                  241,
+                  132,
+                  127,
+                  66,
+                  183,
+                  238,
+                  65,
+                  123,
+                  75,
+                  221,
+                  84,
+                  148,
+                  114,
+                  5,
+                  149,
+                  124,
+                  170,
+                  24,
+                  101,
+                  38,
+                  80,
+                  130,
+                  116,
+                  49,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "The system program used for allocating the account."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "InitializeMultisigParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "initialize_vaults",
+      "docs": [
+        "Initializes all vault PDAs for the fee manager program.",
+        "",
+        "# Access",
+        "Anyone can call this, but it should be called by the governance."
+      ],
+      "discriminator": [
+        234,
+        84,
+        214,
+        3,
+        128,
+        195,
+        81,
+        125
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "docs": [
+            "The signer responsible for paying the transaction fees."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "config_account",
+          "docs": [
+            "The configuration account (PDA)."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cashback_vault",
+          "docs": [
+            "The cashback vault PDA to initialize."
+          ],
+          "writable": true
+        },
+        {
+          "name": "giveaway_vault",
+          "docs": [
+            "The giveaway vault PDA to initialize."
+          ],
+          "writable": true
+        },
+        {
+          "name": "referral_vault",
+          "docs": [
+            "The referral vault PDA to initialize."
+          ],
+          "writable": true
+        },
+        {
+          "name": "safety_reserve_vault",
+          "docs": [
+            "The safety reserve vault PDA to initialize."
+          ],
+          "writable": true
+        },
+        {
+          "name": "treasury_vault",
+          "docs": [
+            "The treasury vault PDA to initialize."
+          ],
+          "writable": true
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "The system program."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "migrate_funds",
+      "docs": [
+        "Migrates all funds from a given vault type to a new destination account.",
+        "",
+        "# Parameters",
+        "- `vault_type`: The vault type to migrate funds from (e.g., Cashback, Lottery, etc.)",
+        "",
+        "# Access",
+        "Only callable by governance."
+      ],
+      "discriminator": [
+        42,
+        229,
+        10,
+        231,
+        189,
+        62,
+        193,
+        174
+      ],
+      "accounts": [
+        {
+          "name": "config_account",
+          "docs": [
+            "Configuration account containing governance authority"
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "Vault PDA holding the funds to be migrated."
+          ],
+          "writable": true
+        },
+        {
+          "name": "destination",
+          "docs": [
+            "Destination account to receive the migrated SOL."
+          ],
+          "writable": true
+        },
+        {
+          "name": "governance",
+          "docs": [
+            "Governance authority allowed to perform the migration."
+          ],
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "Solana system program required for SOL transfer"
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "vault_type",
+          "type": {
+            "defined": {
+              "name": "VaultType"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "pause",
+      "docs": [
+        "Pauses or unpauses the fee manager.",
+        "",
+        "# Parameters",
+        "- `pause`: Boolean flag; `true` to pause, `false` to resume operations.",
+        "",
+        "# Access",
+        "Only callable by governance."
+      ],
+      "discriminator": [
+        211,
+        22,
+        221,
+        251,
+        74,
+        121,
+        193,
+        47
+      ],
+      "accounts": [
+        {
+          "name": "config_account",
+          "docs": [
+            "Configuration account that holds the paused state and access roles"
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "governance",
+          "docs": [
+            "Authorized governance signer responsible for pausing/unpausing."
+          ],
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "pause",
+          "type": "bool"
+        }
+      ]
+    },
+    {
+      "name": "payout",
+      "docs": [
+        "Transfers a specified `amount` of SOL from a given vault to a designated payout address.",
+        "",
+        "# Parameters",
+        "- `vault_type`: The type of vault to withdraw from (e.g., Cashback, Treasury, etc.)",
+        "- `amount`: The amount in lamports to payout",
+        "",
+        "# Access",
+        "Only authorized distributor can call this."
+      ],
+      "discriminator": [
+        149,
+        140,
+        194,
+        236,
+        174,
+        189,
+        6,
+        239
+      ],
+      "accounts": [
+        {
+          "name": "config_account",
+          "docs": [
+            "The configuration account (PDA)."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault",
+          "docs": [
+            "The vault account from which SOL will be transferred.",
+            "This will be verified against the derived PDA based on `VaultType`."
+          ],
+          "writable": true
+        },
+        {
+          "name": "recipient",
+          "docs": [
+            "The recipient account that will receive the payout."
+          ],
+          "writable": true
+        },
+        {
+          "name": "distributor",
+          "docs": [
+            "The authorized distributor who initiates the payout.",
+            "Must match the distributor address stored in `Config`."
+          ],
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "The Solana system program."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "vault_type",
+          "type": {
+            "defined": {
+              "name": "VaultType"
+            }
+          }
+        },
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "set_ratios",
+      "docs": [
+        "Updates the BPS (basis points) configuration ratios for fee distribution.",
+        "",
+        "# Parameters",
+        "- `params`: Struct containing optional updated BPS values for each category.",
+        "",
+        "# Access",
+        "Only callable by governance."
+      ],
+      "discriminator": [
+        6,
+        128,
+        208,
+        243,
+        86,
+        197,
+        143,
+        235
+      ],
+      "accounts": [
+        {
+          "name": "config_account",
+          "docs": [
+            "Configuration account storing the current fee ratios."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "governance",
+          "docs": [
+            "Authorized signer that matches the governance key in the configuration."
+          ],
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "SetRatiosParams"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "split_fees",
+      "docs": [
+        "Splits the current SOL balance in the core vault into individual vaults",
+        "based on the configured BPS distribution ratios.",
+        "",
+        "# Access",
+        "Only callable by governance."
+      ],
+      "discriminator": [
+        245,
+        141,
+        31,
+        22,
+        164,
+        226,
+        232,
+        158
+      ],
+      "accounts": [
+        {
+          "name": "config_account",
+          "docs": [
+            "Configuration holding BPS ratios for fee splitting."
+          ],
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "core_vault",
+          "docs": [
+            "Vault holding accumulated fees to be distributed."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  114,
+                  101
+                ]
+              },
+              {
+                "kind": "const",
+                "value": [
+                  112,
+                  114,
+                  111,
+                  103,
+                  114,
+                  97,
+                  109
+                ]
+              },
+              {
+                "kind": "const",
+                "value": [
+                  120,
+                  217,
+                  134,
+                  32,
+                  149,
+                  18,
+                  45,
+                  241,
+                  132,
+                  127,
+                  66,
+                  183,
+                  238,
+                  65,
+                  123,
+                  75,
+                  221,
+                  84,
+                  148,
+                  114,
+                  5,
+                  149,
+                  124,
+                  170,
+                  24,
+                  101,
+                  38,
+                  80,
+                  130,
+                  116,
+                  49,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "cashback_vault",
+          "docs": [
+            "Cashback vault to receive cashback portion of the fees."
+          ],
+          "writable": true
+        },
+        {
+          "name": "giveaway_vault",
+          "docs": [
+            "Giveaway vault to receive giveaway portion of the fees."
+          ],
+          "writable": true
+        },
+        {
+          "name": "referral_vault",
+          "docs": [
+            "Referral vault to receive referral portion of the fees."
+          ],
+          "writable": true
+        },
+        {
+          "name": "safety_reserve_vault",
+          "docs": [
+            "Safety reserve vault to receive safety funds portion of the fees."
+          ],
+          "writable": true
+        },
+        {
+          "name": "treasury_vault",
+          "docs": [
+            "Treasury vault to receive treasury portion of the fees."
+          ],
+          "writable": true
+        },
+        {
+          "name": "governance",
+          "docs": [
+            "Authorized governance signer."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "docs": [
+            "System program used for SOL transfers."
+          ],
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": []
+    },
+    {
+      "name": "treasury_operation",
+      "docs": [
+        "Executes a secure treasury operation with multisig approval.",
+        "",
+        "# Parameters",
+        "- `operation_type`: The type of treasury operation to perform",
+        "",
+        "# Access",
+        "Only callable by governance with multisig approval."
+      ],
+      "discriminator": [
+        165,
+        192,
+        126,
+        200,
+        113,
+        5,
+        151,
+        162
+      ],
+      "accounts": [
+        {
+          "name": "config_account",
+          "docs": [
+            "Configuration account containing governance authority"
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "multisig_account",
+          "docs": [
+            "The multisig account that authorizes this operation"
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  109,
+                  117,
+                  108,
+                  116,
+                  105,
+                  115,
+                  105,
+                  103
+                ]
+              },
+              {
+                "kind": "const",
+                "value": [
+                  120,
+                  217,
+                  134,
+                  32,
+                  149,
+                  18,
+                  45,
+                  241,
+                  132,
+                  127,
+                  66,
+                  183,
+                  238,
+                  65,
+                  123,
+                  75,
+                  221,
+                  84,
+                  148,
+                  114,
+                  5,
+                  149,
+                  124,
+                  170,
+                  24,
+                  101,
+                  38,
+                  80,
+                  130,
+                  116,
+                  49,
+                  1
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "vault_stats",
+          "docs": [
+            "Stats tracking for the treasury vault"
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  102,
+                  101,
+                  101,
+                  95,
+                  109,
+                  97,
+                  110,
+                  97,
+                  103,
+                  101,
+                  114,
+                  95,
+                  118,
+                  97,
+                  117,
+                  108,
+                  116,
+                  95,
+                  115,
+                  116,
+                  97,
+                  116,
+                  115,
+                  95,
+                  118,
+                  49
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "treasury_vault"
+              }
+            ]
+          }
+        },
+        {
+          "name": "treasury_vault",
+          "docs": [
+            "The treasury vault"
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  116,
+                  114,
+                  101,
+                  97,
+                  115,
+                  117,
+                  114,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "destination",
+          "docs": [
+            "Destination account for withdrawals"
+          ],
+          "writable": true
+        },
+        {
+          "name": "governance",
+          "docs": [
+            "The governance authority"
+          ],
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "operation_type",
+          "type": {
+            "defined": {
+              "name": "TreasuryOperationType"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "update_config",
+      "docs": [
+        "Updates governance authority and other configurable parameters.",
+        "",
+        "# Parameters",
+        "- `params`: Struct containing updated configuration values.",
+        "",
+        "# Access",
+        "Only callable by governance."
+      ],
+      "discriminator": [
+        29,
+        158,
+        252,
+        191,
+        10,
+        83,
+        219,
+        99
+      ],
+      "accounts": [
+        {
+          "name": "config_account",
+          "docs": [
+            "The configuration account that will be updated."
+          ],
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  99,
+                  111,
+                  110,
+                  102,
+                  105,
+                  103
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "governance",
+          "docs": [
+            "The governance account, ensuring only the authorized governance can update settings."
+          ],
+          "signer": true
+        }
+      ],
+      "args": [
+        {
+          "name": "params",
+          "type": {
+            "defined": {
+              "name": "UpdateConfigParams"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Config",
+      "discriminator": [
+        155,
+        12,
+        170,
+        224,
+        30,
+        250,
+        204,
+        130
+      ]
+    },
+    {
+      "name": "Multisig",
+      "discriminator": [
+        224,
+        116,
+        121,
+        186,
+        68,
+        161,
+        79,
+        236
+      ]
+    },
+    {
+      "name": "VaultStats",
+      "discriminator": [
+        156,
+        184,
+        43,
+        86,
+        143,
+        139,
+        159,
+        38
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "InitializeConfigEvent",
+      "discriminator": [
+        115,
+        64,
+        125,
+        137,
+        211,
+        17,
+        190,
+        43
+      ]
+    },
+    {
+      "name": "MigrateFundsEvent",
+      "discriminator": [
+        160,
+        50,
+        94,
+        55,
+        75,
+        176,
+        130,
+        27
+      ]
+    },
+    {
+      "name": "PauseEvent",
+      "discriminator": [
+        32,
+        51,
+        61,
+        169,
+        156,
+        104,
+        130,
+        43
+      ]
+    },
+    {
+      "name": "PayoutEvent",
+      "discriminator": [
+        84,
+        234,
+        195,
+        72,
+        143,
+        79,
+        70,
+        82
+      ]
+    },
+    {
+      "name": "SetRatiosEvent",
+      "discriminator": [
+        9,
+        178,
+        237,
+        184,
+        172,
+        161,
+        155,
+        237
+      ]
+    },
+    {
+      "name": "SplitFeesEvent",
+      "discriminator": [
+        216,
+        67,
+        135,
+        49,
+        79,
+        80,
+        244,
+        143
+      ]
+    },
+    {
+      "name": "TreasuryOperationEvent",
+      "discriminator": [
+        142,
+        82,
+        197,
+        122,
+        9,
+        198,
+        156,
+        97
+      ]
+    },
+    {
+      "name": "UpdateConfigEvent",
+      "discriminator": [
+        96,
+        112,
+        253,
+        102,
+        59,
+        78,
+        75,
+        134
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "FeeTooSmall",
+      "msg": "Fee portion too small"
+    },
+    {
+      "code": 6001,
+      "name": "InsufficientLamports",
+      "msg": "Insufficient lamports to transfer"
+    },
+    {
+      "code": 6002,
+      "name": "InvalidBpsSum",
+      "msg": "Invalid BPS sum. The sum of all ratios must be equal to 10,000"
+    },
+    {
+      "code": 6003,
+      "name": "InvalidBpsValue",
+      "msg": "Invalid BPS value. Must be between 0 and 10,000"
+    },
+    {
+      "code": 6004,
+      "name": "InvalidVaultPDA",
+      "msg": "Invalid vault PDA"
+    },
+    {
+      "code": 6005,
+      "name": "Paused",
+      "msg": "The program is paused"
+    },
+    {
+      "code": 6006,
+      "name": "PayoutNotAllowed",
+      "msg": "Payout is not allowed on the core vault"
+    },
+    {
+      "code": 6007,
+      "name": "UnauthorizedDistributor",
+      "msg": "Unauthorized distributor"
+    },
+    {
+      "code": 6008,
+      "name": "UnauthorizedGovernance",
+      "msg": "Unauthorized governance"
+    },
+    {
+      "code": 6009,
+      "name": "InvalidAmount",
+      "msg": "Invalid amount - must be greater than 0"
+    },
+    {
+      "code": 6010,
+      "name": "AmountTooLarge",
+      "msg": "Amount too large - exceeds maximum payout limit"
+    },
+    {
+      "code": 6011,
+      "name": "OperationTooFrequent",
+      "msg": "Operation too frequent - please wait before retrying"
+    },
+    {
+      "code": 6012,
+      "name": "InvalidMultisigConfig",
+      "msg": "Invalid multisig configuration"
+    },
+    {
+      "code": 6013,
+      "name": "InsufficientMultisigSignatures",
+      "msg": "Insufficient multisig signatures"
+    },
+    {
+      "code": 6014,
+      "name": "InvalidMultisigSigner",
+      "msg": "Invalid signer in multisig"
+    },
+    {
+      "code": 6015,
+      "name": "MultisigAlreadyExists",
+      "msg": "Multisig already exists"
+    },
+    {
+      "code": 6016,
+      "name": "MultisigNotFound",
+      "msg": "Multisig does not exist"
+    },
+    {
+      "code": 6017,
+      "name": "UnauthorizedDeployer",
+      "msg": "Unauthorized deployer"
+    },
+    {
+      "code": 6018,
+      "name": "DailyLimitExceeded",
+      "msg": "Daily withdrawal limit exceeded"
+    },
+    {
+      "code": 6019,
+      "name": "CircuitBreakerActive",
+      "msg": "Circuit breaker activated"
+    },
+    {
+      "code": 6020,
+      "name": "EmergencyModeRequired",
+      "msg": "Emergency mode required for this operation"
+    },
+    {
+      "code": 6021,
+      "name": "EmergencyModeActive",
+      "msg": "Operation not allowed in emergency mode"
+    },
+    {
+      "code": 6022,
+      "name": "InsufficientVaultBalance",
+      "msg": "Vault balance below minimum required"
+    },
+    {
+      "code": 6023,
+      "name": "ReserveRequirementNotMet",
+      "msg": "Reserve requirement not met"
+    },
+    {
+      "code": 6024,
+      "name": "CalculationOverflow",
+      "msg": "Calculation overflow occurred"
+    },
+    {
+      "code": 6025,
+      "name": "RateLimitExceeded",
+      "msg": "Rate limit exceeded for this operation type"
+    },
+    {
+      "code": 6026,
+      "name": "InvalidOperationState",
+      "msg": "Invalid operation in current state"
+    },
+    {
+      "code": 6027,
+      "name": "MissingMultisigAccount",
+      "msg": "Missing required multisig account"
+    }
+  ],
+  "types": [
+    {
+      "name": "Config",
+      "docs": [
+        "The global configuration account for the program.",
+        "",
+        "This account holds all configurable parameters that govern the behavior of the program."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "governance",
+            "docs": [
+              "The public key with authority over governance functions."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "distributor",
+            "docs": [
+              "The public key authorized to handle payout operations."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "paused",
+            "docs": [
+              "Indicates whether the program is paused.",
+              "If `true`, critical operations may be restricted."
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "cashback_bps",
+            "docs": [
+              "The fee split ratio allocated to the cashback vault, in basis points (bps)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "giveaway_bps",
+            "docs": [
+              "The fee split ratio allocated to the giveaway vault, in basis points (bps)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "referral_bps",
+            "docs": [
+              "The fee split ratio allocated to the referral vault, in basis points (bps)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "safety_reserve_bps",
+            "docs": [
+              "The fee split ratio allocated to the safety reserve vault, in basis points (bps)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "treasury_bps",
+            "docs": [
+              "The fee split ratio allocated to the treasury vault, in basis points (bps)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "bump",
+            "docs": [
+              "The bump seed used to derive the PDA for this configuration account."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "last_governance_operation",
+            "docs": [
+              "Timestamp of the last governance operation for rate limiting."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "last_distributor_operation",
+            "docs": [
+              "Timestamp of the last distributor operation for rate limiting."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeConfigEvent",
+      "docs": [
+        "An event emitted when the configuration is initialized."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "governance",
+            "docs": [
+              "The governance public key."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "distributor",
+            "docs": [
+              "The distributor public key."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "cashback_bps",
+            "docs": [
+              "Basis points allocated to cashback vault."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "giveaway_bps",
+            "docs": [
+              "Basis points allocated to the giveaway vault."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "referral_bps",
+            "docs": [
+              "Basis points allocated to referral vault."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "safety_reserve_bps",
+            "docs": [
+              "Basis points allocated to the safety reserve vault."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "treasury_bps",
+            "docs": [
+              "Basis points allocated to the treasury vault."
+            ],
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeConfigParams",
+      "docs": [
+        "Parameters used to initialize the configuration state."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "governance",
+            "docs": [
+              "The governance authority's public key."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "distributor",
+            "docs": [
+              "The distributor's public key."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "cashback_bps",
+            "docs": [
+              "Cashback vault fee (in basis points)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "giveaway_bps",
+            "docs": [
+              "Giveaway vault fee (in basis points)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "referral_bps",
+            "docs": [
+              "Referral vault fee (in basis points)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "safety_reserve_bps",
+            "docs": [
+              "Safety reserve vault fee (in basis points)."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "treasury_bps",
+            "docs": [
+              "Treasury vault fee (in basis points)."
+            ],
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "InitializeMultisigParams",
+      "docs": [
+        "Parameters used to initialize the multisig configuration."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "signers",
+            "docs": [
+              "Array of signer public keys for the multisig."
+            ],
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "threshold",
+            "docs": [
+              "Threshold required for operations (minimum signatures needed)."
+            ],
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "MigrateFundsEvent",
+      "docs": [
+        "An event emitted when funds are migrated from a vault to a destination account"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "destination",
+            "docs": [
+              "The destination account to which the funds were migrated."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "docs": [
+              "The vault from which the funds were migrated."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_type",
+            "docs": [
+              "The type of the vault (e.g., cashback, referral, etc.)."
+            ],
+            "type": {
+              "defined": {
+                "name": "VaultType"
+              }
+            }
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "The amount migrated, in lamports."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Multisig",
+      "docs": [
+        "Multisig account for the deployer (super admin) role.",
+        "This account manages the multisig configuration and tracks signatures."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "docs": [
+              "The bump seed used to derive the PDA for this multisig account."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "num_signers",
+            "docs": [
+              "Number of signers in the multisig."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "threshold",
+            "docs": [
+              "Threshold required for operations (minimum signatures needed)."
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "signers",
+            "docs": [
+              "Array of signer public keys."
+            ],
+            "type": {
+              "array": [
+                "pubkey",
+                5
+              ]
+            }
+          },
+          {
+            "name": "created_at",
+            "docs": [
+              "Timestamp when the multisig was created."
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "last_operation",
+            "docs": [
+              "Timestamp of the last operation for rate limiting."
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PauseEvent",
+      "docs": [
+        "An event emitted when the pause state of the program is updated."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "paused",
+            "docs": [
+              "The new pause state of the program. `true` if paused, `false` otherwise."
+            ],
+            "type": "bool"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PayoutEvent",
+      "docs": [
+        "An event emitted when a payout is made from a vault."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "recipient",
+            "docs": [
+              "The recipient of the payout."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "docs": [
+              "The vault from which the payout was made."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "vault_type",
+            "docs": [
+              "The type of the vault (e.g., cashback, referral, etc.)."
+            ],
+            "type": {
+              "defined": {
+                "name": "VaultType"
+              }
+            }
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "The amount paid out, in lamports."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SetRatiosEvent",
+      "docs": [
+        "An event emitted when the fee distribution ratios are updated."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cashback_bps",
+            "docs": [
+              "Basis points allocated to cashback vault."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "giveaway_bps",
+            "docs": [
+              "Basis points allocated to the giveaway vault."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "referral_bps",
+            "docs": [
+              "Basis points allocated to referral vault."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "safety_reserve_bps",
+            "docs": [
+              "Basis points allocated to the safety reserve vault."
+            ],
+            "type": "u16"
+          },
+          {
+            "name": "treasury_bps",
+            "docs": [
+              "Basis points allocated to the treasury vault."
+            ],
+            "type": "u16"
+          }
+        ]
+      }
+    },
+    {
+      "name": "SetRatiosParams",
+      "docs": [
+        "Parameters used to update one or more fee basis point (BPS) ratios.",
+        "",
+        "Each field is optional—only provided values will be updated."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "cashback_bps",
+            "docs": [
+              "Cashback vault fee (in basis points)."
+            ],
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "giveaway_bps",
+            "docs": [
+              "Giveaway vault fee (in basis points)."
+            ],
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "referral_bps",
+            "docs": [
+              "Referral vault fee (in basis points)."
+            ],
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "safety_reserve_bps",
+            "docs": [
+              "Safety reserve vault fee (in basis points)."
+            ],
+            "type": {
+              "option": "u16"
+            }
+          },
+          {
+            "name": "treasury_bps",
+            "docs": [
+              "Treasury vault fee (in basis points)."
+            ],
+            "type": {
+              "option": "u16"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "SplitFeesEvent",
+      "docs": [
+        "An event emitted when fees are split from the core vault into designated vaults."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "core_balance",
+            "docs": [
+              "The total SOL balance available in the core vault before splitting."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "cashback_amount",
+            "docs": [
+              "The amount transferred to the cashback vault."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "giveaway_amount",
+            "docs": [
+              "The amount transferred to the giveaway vault."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "referral_amount",
+            "docs": [
+              "The amount transferred to the referral vault."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "safety_reserve_amount",
+            "docs": [
+              "The amount transferred to the safety reserve vault."
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "treasury_amount",
+            "docs": [
+              "The amount transferred to the treasury vault."
+            ],
+            "type": "u64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TreasuryOperationEvent",
+      "docs": [
+        "Event emitted when a treasury operation is performed"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "operation_type",
+            "docs": [
+              "The type of operation performed"
+            ],
+            "type": "string"
+          },
+          {
+            "name": "amount",
+            "docs": [
+              "Amount involved in the operation (if applicable)"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "destination",
+            "docs": [
+              "Destination account for withdrawals"
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "timestamp",
+            "docs": [
+              "Timestamp of the operation"
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "TreasuryOperationType",
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Withdraw",
+            "fields": [
+              {
+                "name": "amount",
+                "type": "u64"
+              }
+            ]
+          },
+          {
+            "name": "EmergencyWithdraw",
+            "fields": [
+              {
+                "name": "amount",
+                "type": "u64"
+              }
+            ]
+          },
+          {
+            "name": "UpdateLimits",
+            "fields": [
+              {
+                "name": "new_daily_limit",
+                "type": "u64"
+              }
+            ]
+          },
+          {
+            "name": "ToggleEmergencyMode",
+            "fields": [
+              {
+                "name": "activate",
+                "type": "bool"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateConfigEvent",
+      "docs": [
+        "An event emitted when the configuration is updated."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "governance",
+            "docs": [
+              "The updated governance public key."
+            ],
+            "type": "pubkey"
+          },
+          {
+            "name": "distributor",
+            "docs": [
+              "The updated distributor public key."
+            ],
+            "type": "pubkey"
+          }
+        ]
+      }
+    },
+    {
+      "name": "UpdateConfigParams",
+      "docs": [
+        "Parameters for updating the configuration account.",
+        "",
+        "Use `None` for any field that should remain unchanged."
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "governance",
+            "docs": [
+              "Optional new governance public key."
+            ],
+            "type": {
+              "option": "pubkey"
+            }
+          },
+          {
+            "name": "distributor",
+            "docs": [
+              "Optional new distributor public key."
+            ],
+            "type": {
+              "option": "pubkey"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultStats",
+      "docs": [
+        "Tracks operational statistics and limits for vaults"
+      ],
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "bump",
+            "docs": [
+              "The bump seed for this PDA"
+            ],
+            "type": "u8"
+          },
+          {
+            "name": "daily_withdrawals",
+            "docs": [
+              "Total withdrawals in the current 24-hour period"
+            ],
+            "type": "u64"
+          },
+          {
+            "name": "last_withdrawal",
+            "docs": [
+              "Timestamp of the last withdrawal"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "period_start",
+            "docs": [
+              "Timestamp of the period start for daily limits"
+            ],
+            "type": "i64"
+          },
+          {
+            "name": "operation_count",
+            "docs": [
+              "Number of operations in current period"
+            ],
+            "type": "u32"
+          },
+          {
+            "name": "emergency_mode",
+            "docs": [
+              "Emergency mode status"
+            ],
+            "type": "bool"
+          },
+          {
+            "name": "circuit_breaker_end",
+            "docs": [
+              "Circuit breaker cooldown end timestamp"
+            ],
+            "type": "i64"
+          }
+        ]
+      }
+    },
+    {
+      "name": "VaultType",
+      "docs": [
+        "Represents different types of vaults used in the program for fee distribution."
+      ],
+      "repr": {
+        "kind": "rust"
+      },
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Core"
+          },
+          {
+            "name": "Cashback"
+          },
+          {
+            "name": "Giveaway"
+          },
+          {
+            "name": "Referral"
+          },
+          {
+            "name": "SafetyReserve"
+          },
+          {
+            "name": "Treasury"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,149 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: #f8fafc;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
+    monospace;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Wallet adapter styles */
+.wallet-adapter-button {
+  @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+}
+
+.wallet-adapter-button-trigger {
+  @apply bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors duration-200;
+}
+
+.wallet-adapter-modal-wrapper {
+  @apply fixed inset-0 z-[9999] flex items-center justify-center bg-black bg-opacity-50;
+}
+
+.wallet-adapter-modal {
+  @apply bg-white rounded-xl shadow-2xl max-w-md w-full mx-4;
+}
+
+/* Ensure wallet adapter modal is always on top */
+.wallet-adapter-modal-wrapper * {
+  z-index: 9999 !important;
+}
+
+/* Fix wallet button positioning */
+.wallet-adapter-button {
+  @apply relative z-10;
+}
+
+/* Ensure wallet adapter modal is properly positioned */
+.wallet-adapter-modal-wrapper {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 9999 !important;
+}
+
+/* Fix any overflow issues that might clip the modal */
+body {
+  overflow-x: hidden;
+}
+
+/* Ensure the modal content is visible */
+.wallet-adapter-modal {
+  position: relative !important;
+  z-index: 10000 !important;
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+}
+
+/* Force wallet adapter modal to render at body level */
+.wallet-adapter-modal-wrapper {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  z-index: 9999 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Ensure modal is centered and visible */
+.wallet-adapter-modal {
+  position: relative !important;
+  z-index: 10000 !important;
+  margin: 1rem !important;
+  max-width: 28rem !important;
+  width: 100% !important;
+  max-height: calc(100vh - 2rem) !important;
+  overflow-y: auto !important;
+}
+
+/* Custom components */
+.glass-effect {
+  background: rgba(255, 255, 255, 0.25);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.gradient-bg {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.card-hover {
+  @apply transition-all duration-300 hover:shadow-lg hover:-translate-y-1;
+}
+
+.status-pending {
+  @apply bg-warning-100 text-warning-800 border-warning-200;
+}
+
+.status-approved {
+  @apply bg-success-100 text-success-800 border-success-200;
+}
+
+.status-rejected {
+  @apply bg-danger-100 text-danger-800 border-danger-200;
+}
+
+.status-executed {
+  @apply bg-primary-100 text-primary-800 border-primary-200;
+}

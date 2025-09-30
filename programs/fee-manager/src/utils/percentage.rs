@@ -13,6 +13,5 @@ use crate::constants::MAX_FEE_BASIS_POINTS;
 pub fn calculate_percentage(token_amount: u64, fee_basis_points: u16) -> Option<u64> {
     token_amount
         .checked_mul(fee_basis_points.into())
-        .unwrap()
-        .checked_div(MAX_FEE_BASIS_POINTS.into())
+        .and_then(|result| result.checked_div(MAX_FEE_BASIS_POINTS.into()))
 }

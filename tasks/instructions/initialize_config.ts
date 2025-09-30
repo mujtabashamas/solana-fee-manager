@@ -13,7 +13,7 @@ import { bps } from '../../tests/utils/format';
 export const FEE_RATIOS = {
   cashbackBps: bps(12),
   referralBps: bps(20),
-  lotteryBps: bps(10),
+  giveawayBps: bps(10),
   safetyReserveBps: bps(6),
   treasuryBps: bps(52),
 };
@@ -31,25 +31,20 @@ async function initializeConfig() {
   const vaultsCreation = [
     transferIx(PDA.coreVault),
     transferIx(PDA.cashbackVault),
-    transferIx(PDA.lotteryVault),
+    transferIx(PDA.giveawayVault),
     transferIx(PDA.referralVault),
     transferIx(PDA.safetyReserveVault),
     transferIx(PDA.treasuryVault),
   ];
 
   const txId = await program.methods
-    .initializeConfig({
-      governance: GOVERNANCE_KEYPAIR.publicKey,
-      distributor: DISTRIBUTOR_KEYPAIR.publicKey,
-      cashbackBps: FEE_RATIOS.cashbackBps,
-      referralBps: FEE_RATIOS.referralBps,
-      lotteryBps: FEE_RATIOS.lotteryBps,
-      safetyReserveBps: FEE_RATIOS.safetyReserveBps,
-      treasuryBps: FEE_RATIOS.treasuryBps,
-    })
+    .initializeConfig()
     .preInstructions(vaultsCreation)
     .accounts({
       payer: DEPLOYER_KEYPAIR.publicKey,
+      configAccount: PDA.config,
+      multisigAccount: PDA.config, // Using config as placeholder for now
+      systemProgram: anchor.web3.SystemProgram.programId,
     })
     .signers([DEPLOYER_KEYPAIR])
     .rpc();

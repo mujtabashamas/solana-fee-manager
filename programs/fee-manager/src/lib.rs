@@ -1,5 +1,8 @@
 use anchor_lang::prelude::*;
 
+declare_id!("11111111111111111111111111111111");
+
+
 pub mod constants;
 pub mod errors;
 pub mod events;
@@ -10,8 +13,7 @@ pub mod utils;
 
 use crate::instructions::*;
 use crate::types::vault::VaultType;
-
-declare_id!("11111111111111111111111111111111");
+use crate::instructions::governance::treasury_operation::TreasuryOperationType;
 
 /// `fee_manager` is the main entry point for all fee configuration and distribution logic.
 ///
@@ -21,9 +23,47 @@ declare_id!("11111111111111111111111111111111");
 /// - Dynamic BPS ratio adjustments
 /// - Vault-specific payouts and fund migrations
 /// - Pausing the protocol through governance
+/// - Multisig-based deployer (super admin) system
 #[program]
 pub mod fee_manager {
     use super::*;
+
+    /// Initializes the deployer multisig system.
+    /// This must be called before any other operations.
+    ///
+    /// # Parameters
+    /// - `params`: Multisig configuration including signers and threshold
+    ///
+    /// # Access
+    /// Anyone can call this, but it should be called by the intended deployers.
+    pub fn initialize_multisig(
+        ctx: Context<InitializeMultisig>,
+        params: InitializeMultisigParams,
+    ) -> Result<()> {
+        instructions::deployer::initialize_multisig(ctx, params)
+    }
+
+    /// Initializes all vault PDAs for the fee manager program.
+    ///
+    /// # Access
+    /// Anyone can call this, but it should be called by the governance.
+    pub fn initialize_vaults(ctx: Context<InitializeVaults>) -> Result<()> {
+        instructions::deployer::initialize_vaults(ctx)
+    }
+
+    /// Initializes the config account with governance authority, vault bump seeds, and fee BPS ratios.
+    ///
+    /// # Parameters
+    /// - `params`: A struct containing initial configuration values including BPS settings and bump seeds.
+    ///
+    /// # Access
+    /// Only valid multisig signers can call this.
+    pub fn initialize_config(
+        ctx: Context<InitializeConfig>,
+        params: InitializeConfigParams,
+    ) -> Result<()> {
+        instructions::initialize_config(ctx, params)
+    }
 
     /// Transfers a specified `amount` of SOL from a given vault to a designated payout address.
     ///
@@ -35,20 +75,6 @@ pub mod fee_manager {
     /// Only authorized distributor can call this.
     pub fn payout(ctx: Context<Payout>, vault_type: VaultType, amount: u64) -> Result<()> {
         instructions::payout(ctx, vault_type, amount)
-    }
-
-    /// Initializes the config account with governance authority, vault bump seeds, and fee BPS ratios.
-    ///
-    /// # Parameters
-    /// - `params`: A struct containing initial configuration values including BPS settings and bump seeds.
-    ///
-    /// # Access
-    /// Called once by the deployer.
-    pub fn initialize_config(
-        ctx: Context<InitializeConfig>,
-        params: InitializeConfigParams,
-    ) -> Result<()> {
-        instructions::initialize_config(ctx, params)
     }
 
     /// Migrates all funds from a given vault type to a new destination account.
@@ -102,5 +128,19 @@ pub mod fee_manager {
     /// Only callable by governance.
     pub fn update_config(ctx: Context<UpdateConfig>, params: UpdateConfigParams) -> Result<()> {
         instructions::update_config(ctx, params)
+    }
+
+    /// Executes a secure treasury operation with multisig approval.
+    ///
+    /// # Parameters
+    /// - `operation_type`: The type of treasury operation to perform
+    ///
+    /// # Access
+    /// Only callable by governance with multisig approval.
+    pub fn treasury_operation(
+        ctx: Context<TreasuryOperation>,
+        operation_type: TreasuryOperationType,
+    ) -> Result<()> {
+        instructions::treasury_operation(ctx, operation_type)
     }
 }

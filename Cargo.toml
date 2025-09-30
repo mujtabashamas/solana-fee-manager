@@ -1,13 +1,49 @@
-# Cargo.toml (workspace root)
 [workspace]
-members = ["programs/*"]
+members = [
+    "programs/*"
+]
 resolver = "2"
 
+[workspace.dependencies]
+anchor-lang = "=0.31.1"
+solana-program = "=1.16.18"
+ahash = "=0.8.11"
+proc-macro2 = { version = "=1.0.101", features = ["proc-macro"] }
+quote = "=1.0.33"
+syn = "=2.0.39"
+
 [profile.release]
-overflow-checks = true
-lto            = "fat"
-codegen-units  = 1
+overflow-checks = false
+lto = true
+codegen-units = 1
+opt-level = "z"
+debug = false
+rpath = false
+debug-assertions = false
+panic = "abort"
+incremental = false
+strip = true
+
 [profile.release.build-override]
-opt-level      = 3
-incremental    = false
-codegen-units  = 1
+opt-level = "z"
+codegen-units = 1
+incremental = false
+
+[profile.bpf]
+inherits = "release"
+opt-level = "z"
+overflow-checks = false
+codegen-units = 1
+debug = false
+debug-assertions = false
+rpath = false
+lto = true
+panic = "abort"
+incremental = false
+strip = true
+[patch.crates-io]
+solana-program = { git = "https://github.com/solana-labs/solana.git", tag = "v1.16.18" }
+solana_rbpf = { git = "https://github.com/solana-labs/rbpf.git", tag = "v0.2.39" }
+
+
+

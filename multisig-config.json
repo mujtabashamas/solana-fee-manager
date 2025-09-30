@@ -1,0 +1,27 @@
+{
+  "multisigMembers": [
+    {
+      "name": "Multisig Member 1",
+      "publicKey": "11111111111111111111111111111111",
+      "keypairPath": "./keys/multisig_wallet_1.json"
+    },
+    {
+      "name": "Multisig Member 2", 
+      "publicKey": "11111111111111111111111111111111",
+      "keypairPath": "./keys/multisig_wallet_2.json"
+    },
+    {
+      "name": "Multisig Member 3",
+      "publicKey": "11111111111111111111111111111111", 
+      "keypairPath": "./keys/multisig_wallet_3.json"
+    }
+  ],
+  "threshold": 2,
+  "feeRatios": {
+    "cashbackBps": 1200,
+    "referralBps": 2000,
+    "giveawayBps": 1000,
+    "safetyReserveBps": 600,
+    "treasuryBps": 5200
+  }
+}

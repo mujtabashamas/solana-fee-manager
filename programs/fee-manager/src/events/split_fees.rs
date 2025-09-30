@@ -7,8 +7,8 @@ pub struct SplitFeesEvent {
     pub core_balance: u64,
     /// The amount transferred to the cashback vault.
     pub cashback_amount: u64,
-    /// The amount transferred to the lottery vault.
-    pub lottery_amount: u64,
+    /// The amount transferred to the giveaway vault.
+    pub giveaway_amount: u64,
     /// The amount transferred to the referral vault.
     pub referral_amount: u64,
     /// The amount transferred to the safety reserve vault.

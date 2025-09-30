@@ -1,7 +1,5 @@
-[toolchain]
-
 [features]
-resolution = true
+seeds = false
 skip-lint = false
 
 [programs.localnet]
@@ -10,13 +8,28 @@ fee_manager = "11111111111111111111111111111111"
 [programs.devnet]
 fee_manager = "11111111111111111111111111111111"
 
+[programs.mainnet]
+fee_manager = "11111111111111111111111111111111"
+
 [registry]
 url = "https://api.apr.dev"
 
 [provider]
-cluster = "Localnet"
-#cluster = "devnet"
-wallet = "./keys/deployer.json"
+cluster = "devnet"
+wallet = "./token.json"
+endpoint = "https://devnet.helius-rpc.com/?api-key=REDACTED"
 
 [scripts]
 test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 ./tests/index.ts -r ./tests/fixtures/hooks.ts"
+
+[test]
+startup_wait = 10000
+
+[test.validator]
+url = "https://api.devnet.solana.com"
+
+[workspace]
+members = ["programs/*"]
+
+[toolchain]
+anchor_version = "0.31.1"

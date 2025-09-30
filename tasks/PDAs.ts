@@ -22,13 +22,13 @@ const [referralVault] = anchor.web3.PublicKey.findProgramAddressSync(
   program.programId
 );
 
-const [lotteryVault] = anchor.web3.PublicKey.findProgramAddressSync(
-  [Buffer.from('lottery_vault')],
+const [giveawayVault] = anchor.web3.PublicKey.findProgramAddressSync(
+  [Buffer.from('giveaway_vault')],
   program.programId
 );
 
 const [safetyReserveVault] = anchor.web3.PublicKey.findProgramAddressSync(
-  [Buffer.from('safety_reserve_vault')],
+  [Buffer.from('safety_vault')],
   program.programId
 );
 
@@ -42,7 +42,7 @@ export const PDA = {
   coreVault,
   cashbackVault,
   referralVault,
-  lotteryVault,
+  giveawayVault,
   safetyReserveVault,
   treasuryVault,
 };
