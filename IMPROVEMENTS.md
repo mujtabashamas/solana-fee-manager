@@ -170,10 +170,8 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
   NoPendingChange,
   InsufficientSignatures,
   ```
-- Rename all instances of `lottery_bps` to `giveaway_bps` in code and documentation:
-  ```rust
-  pub giveaway_bps: u16;
-  ```
+- Rename all instances of `lottery` to `giveaway` in code and documentation:
+  legal issues in here
 
 **Security Benefit:** Enhances maintainability, auditability, and consistency.
 
@@ -182,7 +180,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 ## Excluded Features
 
 **Not imported due to low ROI or unnecessary complexity:**
-- Fake Multisig System (insecure, replaced by proper implementation)
+- Fake Multisig System (insecure, replace by proper implementation)
 - VaultStats Tracking (adds complexity without significant security value)
 - Circuit Breaker / Emergency Mode (redundant with enhanced pause)
 - Separate Vault Initialization (introduces race condition risk)
