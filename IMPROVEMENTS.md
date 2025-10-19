@@ -48,6 +48,53 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 
 ---
 
+## Vault-Specific Payout Restrictions
+
+**Purpose:** Ensures each vault can only be used for its designated purpose, preventing misuse of funds.
+
+**Implementation Summary:**
+- Define an enum for valid payout purposes:
+  ```rust
+  #[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq)]
+  pub enum PayoutPurpose {
+      Cashback,
+      Lottery,
+      Referrals,
+  }
+  ```
+- Add purpose validation in the `payout` instruction:
+  ```rust
+  pub fn payout(
+      ctx: Context<Payout>,
+      vault_type: VaultType,
+      amount: u64,
+      purpose: PayoutPurpose,
+  ) -> Result<()> {
+      // Validate that the vault type matches the allowed purpose
+      match vault_type {
+          VaultType::Cashback => require!(
+              purpose == PayoutPurpose::Cashback,
+              ErrorCode::InvalidPayoutPurpose
+          ),
+          VaultType::Lottery => require!(
+              purpose == PayoutPurpose::Lottery,
+              ErrorCode::InvalidPayoutPurpose
+          ),
+          VaultType::Referrals => require!(
+              purpose == PayoutPurpose::Referrals,
+              ErrorCode::InvalidPayoutPurpose
+          ),
+          _ => return Err(ErrorCode::InvalidVaultType.into()),
+      }
+      // ... rest of payout logic
+  }
+  ```
+- Add new error `InvalidPayoutPurpose`.
+
+**Security Benefit:** Prevents cross-purpose fund usage and ensures treasury funds cannot be paid out through these vaults.
+
+---
+
 ## Enhanced Pause Controls
 
 **Purpose:** Improves emergency control by pausing all major operations, not just payouts.
@@ -59,33 +106,6 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
   ```
 
 **Security Benefit:** Allows immediate suspension of critical protocol actions during emergencies.
-
----
-
-## Daily Withdrawal Tracking
-
-**Purpose:** Adds daily spending caps to reduce exposure from repeated payouts.
-
-**Implementation Summary:**
-- Extend `Config` to track totals and reset time:
-  ```rust
-  pub daily_payout_total: u64;
-  pub payout_period_start: i64;
-  ```
-- Define daily payout limit:
-  ```rust
-  pub const MAX_DAILY_PAYOUTS: u64 = 10_000_000_000_000; // 10,000 SOL
-  ```
-- Enforce in `payout`:
-  ```rust
-  if now - config.payout_period_start >= 86400 {
-      config.daily_payout_total = 0;
-      config.payout_period_start = now;
-  }
-  require!(config.daily_payout_total + amount <= MAX_DAILY_PAYOUTS, ErrorCode::DailyLimitExceeded);
-  ```
-
-**Security Benefit:** Prevents cumulative daily drains even if a key remains active.
 
 ---
 
@@ -119,39 +139,29 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 
 ---
 
-## Multisig Implementation Options
+## External Multisig Integration
 
-**Purpose:** Enable secure shared control of governance and treasury functions.
-
-### Option 1: Built-in Basic Multisig
-
-**Implementation Summary:**
-- Add `multisig_members` and `required_signatures` to `Config`:
-  ```rust
-  pub multisig_members: Vec<Pubkey>;
-  pub required_signatures: u8;
-  ```
-- Update critical instructions to verify multiple signers:
-  ```rust
-  let mut valid_signatures = 0;
-  for member in &config.multisig_members {
-      if ctx.accounts.signers.contains(member) {
-          valid_signatures += 1;
-      }
-  }
-  require!(valid_signatures >= config.required_signatures as usize, ErrorCode::InsufficientSignatures);
-  ```
-
-**Security Benefit:** Requires multiple authorized parties to approve high-risk actions.
-
-### Option 2: External Multisig Integration (Recommended)
+**Purpose:** Enable secure shared control of governance and treasury functions through battle-tested external solutions.
 
 **Integration Summary:**
-- Keep Main single-sig internally for simplicity.
-- Store governance key within an external audited multisig such as **Squads** or **Serum SPL Multisig**.
-- The program verifies actions via that multisig’s PDA authority.
+- Keep Main single-sig internally for simplicity and reduced complexity.
+- Store the governance key within an external audited multisig program such as:
+  - **Squads Protocol** (Recommended - modern, actively maintained)
+  - **Goki Smart Wallet**
+  - **Serum SPL Multisig** (Legacy option)
+- The fee-manager program verifies actions via the multisig's PDA authority.
+- No changes required to the program's internal logic—multisig operates at the wallet level.
 
-**Security Benefit:** Offloads multisig logic to a secure, audited system while keeping Main lightweight.
+**Implementation Steps:**
+1. Deploy the fee-manager program with governance set to a multisig PDA.
+2. Configure the multisig with appropriate threshold (e.g., 3-of-5, 2-of-3).
+3. All governance operations automatically require multisig approval.
+
+**Security Benefit:** 
+- Offloads multisig logic to secure, audited external systems.
+- Keeps the fee-manager program lightweight and maintainable.
+- Leverages proven solutions with extensive security audits.
+- Eliminates risk of custom multisig implementation bugs.
 
 ---
 
@@ -165,13 +175,12 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
   OperationTooFrequent,
   AmountTooLarge,
   InsufficientVaultBalance,
-  DailyLimitExceeded,
+  InvalidPayoutPurpose,
+  InvalidVaultType,
   TimelockNotMet,
   NoPendingChange,
-  InsufficientSignatures,
   ```
-- Rename all instances of `lottery` to `giveaway` in code and documentation:
-  legal issues in here
+- Rename all instances of `lottery` to `giveaway` in code and documentation to avoid legal issues.
 
 **Security Benefit:** Enhances maintainability, auditability, and consistency.
 
@@ -179,11 +188,12 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 
 ## Excluded Features
 
-**Not imported due to low ROI or unnecessary complexity:**
-- Fake Multisig System (insecure, replace by proper implementation)
-- VaultStats Tracking (adds complexity without significant security value)
-- Circuit Breaker / Emergency Mode (redundant with enhanced pause)
-- Separate Vault Initialization (introduces race condition risk)
+**Not included due to low ROI or unnecessary complexity:**
+- **Daily Withdrawal Tracking** - Rate limiting per-operation and maximum payout limits provide sufficient protection without adding complexity
+- **Built-in Multisig System** - External multisig solutions are more secure and battle-tested
+- **VaultStats Tracking** - Adds complexity without significant security value
+- **Circuit Breaker / Emergency Mode** - Redundant with enhanced pause controls
+- **Separate Vault Initialization** - Introduces race condition risk
 
 ---
 
@@ -192,8 +202,9 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 After implementing these upgrades:
 - Security improves from 8/10 to 9/10.
 - Main remains simple, auditable, and production-safe.
-- Governance and payouts gain rate limiting, withdrawal caps, timelocks, and multisig support.
+- Governance and payouts gain rate limiting, withdrawal caps, vault restrictions, timelocks, and external multisig support.
+- Vault-specific payout restrictions ensure funds can only be used for their designated purposes.
 
-Final Outcome: A secure, enterprise-ready Main version with improved resilience and controlled complexity.
+Final Outcome: A secure, enterprise-ready Main version with improved resilience, controlled complexity, and proper fund segregation.
 
 
