@@ -15,7 +15,7 @@
     "program:payout": "yarn run ts-node ./tasks/instructions/payout.ts"
   },
   "dependencies": {
-    "@coral-xyz/anchor": "^0.30.1"
+    "@coral-xyz/anchor": "^0.32.1"
   },
   "devDependencies": {
     "chai": "^4.3.4",

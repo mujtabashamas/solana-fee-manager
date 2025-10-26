@@ -2,8 +2,8 @@ use anchor_lang::prelude::*;
 
 use crate::{
     constants::{
-        CASHBACK_VAULT_SEED, CORE_VAULT_SEED, LOTTERY_VAULT_SEED, REFERRAL_VAULT_SEED,
-        SAFETY_RESERVE_VAULT_SEED, TREASURY_VAULT_SEED,
+        CASHBACK_VAULT_SEED, CORE_VAULT_SEED, GIVEAWAY_VAULT_SEED, GOVERNANCE_INTERVAL,
+        REFERRAL_VAULT_SEED, SAFETY_RESERVE_VAULT_SEED, TREASURY_VAULT_SEED,
     },
     errors::ErrorCode,
     events::SplitFeesEvent,
@@ -15,7 +15,7 @@ use crate::{
 #[derive(Accounts)]
 pub struct SplitFees<'info> {
     /// Configuration holding BPS ratios for fee splitting.
-    #[account(seeds = [Config::CONFIG_SEED_PREFIX], bump)]
+    #[account(mut, seeds = [Config::CONFIG_SEED_PREFIX], bump)]
     pub config_account: Box<Account<'info, Config>>,
 
     /// Vault holding accumulated fees to be distributed.
@@ -34,13 +34,13 @@ pub struct SplitFees<'info> {
     )]
     pub cashback_vault: SystemAccount<'info>,
 
-    /// Lottery vault to receive lottery portion of the fees.
+    /// Giveaway vault to receive giveaway portion of the fees.
     #[account(
         mut,
-        seeds = [LOTTERY_VAULT_SEED],
+        seeds = [GIVEAWAY_VAULT_SEED],
         bump
     )]
-    pub lottery_vault: SystemAccount<'info>,
+    pub giveaway_vault: SystemAccount<'info>,
 
     /// Referral vault to receive referral portion of the fees.
     #[account(
@@ -115,13 +115,24 @@ impl<'info> SplitFees<'info> {
 /// # Constraints  
 /// - `core_vault` must have a positive balance after rent exemption.  
 /// - All transfers are signed with the core vault PDA.
+/// - Rate limiting: governance operations can only occur after GOVERNANCE_INTERVAL.
 ///
 /// # Behavior  
 /// - Retrieves current lamports in core vault minus rent exemption.  
-/// - Distributes percentages to cashback, referral, lottery, safety reserve, and treasury vaults.  
+/// - Distributes percentages to cashback, referral, giveaway, safety reserve, and treasury vaults.  
 /// - Fee ratios are stored in the config and defined in basis points (1 BPS = 0.01%).
 pub fn split_fees(ctx: Context<SplitFees>) -> Result<()> {
-    let config_account = &ctx.accounts.config_account;
+    let config_account = &mut ctx.accounts.config_account;
+
+    // Ensure the program is not paused
+    require!(!config_account.paused, ErrorCode::Paused);
+
+    // Rate limiting: check governance operation interval
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now - config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
+        ErrorCode::OperationTooFrequent
+    );
 
     let core_vault = ctx.accounts.core_vault.to_account_info();
 
@@ -135,10 +146,10 @@ pub fn split_fees(ctx: Context<SplitFees>) -> Result<()> {
         ctx.bumps.core_vault,
     )?;
 
-    let lottery_amount = ctx.accounts.distribute_fee(
-        ctx.accounts.lottery_vault.to_account_info(),
+    let giveaway_amount = ctx.accounts.distribute_fee(
+        ctx.accounts.giveaway_vault.to_account_info(),
         core_vault_sol_balance,
-        config_account.lottery_bps,
+        config_account.giveaway_bps,
         ctx.bumps.core_vault,
     )?;
 
@@ -163,11 +174,14 @@ pub fn split_fees(ctx: Context<SplitFees>) -> Result<()> {
         ctx.bumps.core_vault,
     )?;
 
+    // Update last governance operation timestamp
+    config_account.last_governance_operation = now;
+
     // Emit event with the split fee details
     emit!(SplitFeesEvent {
         core_balance: core_vault_sol_balance,
         cashback_amount,
-        lottery_amount,
+        giveaway_amount,
         referral_amount,
         safety_reserve_amount,
         treasury_amount,

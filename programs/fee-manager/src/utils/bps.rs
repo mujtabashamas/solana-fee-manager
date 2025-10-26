@@ -30,7 +30,7 @@ pub fn check_total_bps<'info>(config: &Box<Account<'info, Config>>) -> Result<()
     let total_fee_bps: u16 = [
         config.cashback_bps,
         config.referral_bps,
-        config.lottery_bps,
+        config.giveaway_bps,
         config.safety_reserve_bps,
         config.treasury_bps,
     ]

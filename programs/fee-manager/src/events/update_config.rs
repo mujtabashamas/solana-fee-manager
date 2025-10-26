@@ -7,4 +7,8 @@ pub struct UpdateConfigEvent {
     pub governance: Pubkey,
     /// The updated distributor public key.
     pub distributor: Pubkey,
+    /// Pending governance change (if any).
+    pub pending_governance: Option<Pubkey>,
+    /// Timestamp when governance change can be executed.
+    pub governance_change_eta: i64,
 }

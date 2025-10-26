@@ -1,6 +1,7 @@
 use anchor_lang::prelude::*;
 
 use crate::{
+    constants::GOVERNANCE_INTERVAL,
     errors::ErrorCode,
     events::SetRatiosEvent,
     states::*,
@@ -26,8 +27,8 @@ pub struct SetRatios<'info> {
 pub struct SetRatiosParams {
     /// Cashback vault fee (in basis points).
     pub cashback_bps: Option<u16>,
-    /// Lottery vault fee (in basis points).
-    pub lottery_bps: Option<u16>,
+    /// Giveaway vault fee (in basis points).
+    pub giveaway_bps: Option<u16>,
     /// Referral vault fee (in basis points).
     pub referral_bps: Option<u16>,
     /// Safety reserve vault fee (in basis points).
@@ -47,6 +48,7 @@ pub struct SetRatiosParams {
 /// # Constraints  
 /// - Each BPS value must be within valid bounds (e.g., ≤ 10,000).  
 /// - The sum of all non-None BPS fields must equal 10,000.
+/// - Rate limiting: governance operations can only occur after GOVERNANCE_INTERVAL.
 ///
 /// # Behavior  
 /// - Skips updating any ratio that is not explicitly provided.
@@ -54,15 +56,25 @@ pub struct SetRatiosParams {
 pub fn set_ratios(ctx: Context<SetRatios>, params: SetRatiosParams) -> Result<()> {
     let config_account = &mut ctx.accounts.config_account;
 
+    // Ensure the program is not paused
+    require!(!config_account.paused, ErrorCode::Paused);
+
+    // Rate limiting: check governance operation interval
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now - config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
+        ErrorCode::OperationTooFrequent
+    );
+
     // Apply updates only if the corresponding parameter is provided.
     if let Some(cashback_bps) = params.cashback_bps {
         check_bps(cashback_bps)?;
         config_account.cashback_bps = cashback_bps;
     }
 
-    if let Some(lottery_bps) = params.lottery_bps {
-        check_bps(lottery_bps)?;
-        config_account.lottery_bps = lottery_bps;
+    if let Some(giveaway_bps) = params.giveaway_bps {
+        check_bps(giveaway_bps)?;
+        config_account.giveaway_bps = giveaway_bps;
     }
 
     if let Some(referral_bps) = params.referral_bps {
@@ -83,10 +95,13 @@ pub fn set_ratios(ctx: Context<SetRatios>, params: SetRatiosParams) -> Result<()
     // Ensure the sum of all ratios is still valid.
     check_total_bps(config_account)?;
 
+    // Update last governance operation timestamp
+    config_account.last_governance_operation = now;
+
     // Emit an event to log the updated ratios.
     emit!(SetRatiosEvent {
         cashback_bps: config_account.cashback_bps,
-        lottery_bps: config_account.lottery_bps,
+        giveaway_bps: config_account.giveaway_bps,
         referral_bps: config_account.referral_bps,
         safety_reserve_bps: config_account.safety_reserve_bps,
         treasury_bps: config_account.treasury_bps,

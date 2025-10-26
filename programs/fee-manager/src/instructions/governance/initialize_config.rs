@@ -41,8 +41,8 @@ pub struct InitializeConfigParams {
     pub distributor: Pubkey,
     /// Cashback vault fee (in basis points).
     pub cashback_bps: u16,
-    /// Lottery vault fee (in basis points).
-    pub lottery_bps: u16,
+    /// Giveaway vault fee (in basis points).
+    pub giveaway_bps: u16,
     /// Referral vault fee (in basis points).
     pub referral_bps: u16,
     /// Safety reserve vault fee (in basis points).
@@ -70,7 +70,7 @@ pub fn initialize_config(
 
     // Validate vault ratio constraints.
     check_bps(params.cashback_bps)?;
-    check_bps(params.lottery_bps)?;
+    check_bps(params.giveaway_bps)?;
     check_bps(params.referral_bps)?;
     check_bps(params.safety_reserve_bps)?;
     check_bps(params.treasury_bps)?;
@@ -81,7 +81,7 @@ pub fn initialize_config(
         params.distributor,
         false, // Paused = false by default
         params.cashback_bps,
-        params.lottery_bps,
+        params.giveaway_bps,
         params.referral_bps,
         params.safety_reserve_bps,
         params.treasury_bps,
@@ -96,7 +96,7 @@ pub fn initialize_config(
         governance: config_account.governance,
         distributor: config_account.distributor,
         cashback_bps: config_account.cashback_bps,
-        lottery_bps: config_account.lottery_bps,
+        giveaway_bps: config_account.giveaway_bps,
         referral_bps: config_account.referral_bps,
         safety_reserve_bps: config_account.safety_reserve_bps,
         treasury_bps: config_account.treasury_bps,

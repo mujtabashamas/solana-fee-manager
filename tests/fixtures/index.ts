@@ -9,7 +9,7 @@ export const program = anchor.workspace.FeeManager as Program<FeeManager>;
 export const FEE_RATIOS = {
   cashbackBps: bps(12),
   referralBps: bps(20),
-  lotteryBps: bps(10),
+  giveawayBps: bps(10),
   safetyReserveBps: bps(6),
   treasuryBps: bps(52),
 };

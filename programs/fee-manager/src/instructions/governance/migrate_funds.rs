@@ -1,7 +1,11 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    errors::ErrorCode, events::MigrateFundsEvent, states::*, types::vault::VaultType,
+    constants::GOVERNANCE_INTERVAL,
+    errors::ErrorCode,
+    events::MigrateFundsEvent,
+    states::*,
+    types::vault::VaultType,
     utils::sol::transfer_sol_from_vault,
 };
 
@@ -9,7 +13,7 @@ use crate::{
 #[derive(Accounts)]
 pub struct MigrateFunds<'info> {
     /// Configuration account containing governance authority
-    #[account(seeds = [Config::CONFIG_SEED_PREFIX], bump)]
+    #[account(mut, seeds = [Config::CONFIG_SEED_PREFIX], bump)]
     pub config_account: Box<Account<'info, Config>>,
 
     /// Vault PDA holding the funds to be migrated.
@@ -42,7 +46,20 @@ pub struct MigrateFunds<'info> {
 /// - `vault` must be the correct PDA derived from `vault_type`.  
 /// - `vault` must hold more lamports than the rent-exempt amount.  
 /// - Only non-rent-exempt balance will be transferred.
+/// - Rate limiting: governance operations can only occur after GOVERNANCE_INTERVAL.
 pub fn migrate_funds(ctx: Context<MigrateFunds>, vault_type: VaultType) -> Result<()> {
+    let config_account = &mut ctx.accounts.config_account;
+
+    // Ensure the program is not paused
+    require!(!config_account.paused, ErrorCode::Paused);
+
+    // Rate limiting: check governance operation interval
+    let now = Clock::get()?.unix_timestamp;
+    require!(
+        now - config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
+        ErrorCode::OperationTooFrequent
+    );
+
     let seed = vault_type.as_seed();
     let vault = &ctx.accounts.vault;
 
@@ -61,12 +78,15 @@ pub fn migrate_funds(ctx: Context<MigrateFunds>, vault_type: VaultType) -> Resul
         &[&[seed, &[bump]]],
     )?;
 
+    // Update last governance operation timestamp
+    config_account.last_governance_operation = now;
+
     // Emit an event to log the migration details
     emit!(MigrateFundsEvent {
         destination: ctx.accounts.destination.key(),
         vault: vault.key(),
         vault_type,
-        amount: vault_balance
+        amount: vault_balance,
     });
 
     Ok(())

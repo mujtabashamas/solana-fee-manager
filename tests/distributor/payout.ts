@@ -27,7 +27,7 @@ describe('payout', () => {
   it('payout fails for unauthorized distributor', async () => {
     try {
       await program.methods
-        .payout({ cashback: {} }, parseUnits(1))
+        .payout({ cashback: {} }, parseUnits(1), { cashback: {} })
         .accounts({ vault: PDA.cashbackVault, recipient: fundsReceiver.publicKey })
         .rpc();
     } catch (error) {
