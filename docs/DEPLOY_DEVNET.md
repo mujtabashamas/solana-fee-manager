@@ -2,28 +2,31 @@
 
 Complete guide for deploying Fee Manager v2 to Solana Devnet.
 
+## Quick Start (If Already Set Up)
+
+Already have everything installed and configured? Jump straight to deployment:
+
+```bash
+# 1. Get program ID
+PROGRAM_ID=$(solana address -k target/deploy/fee_manager-keypair.json)
+
+# 2. Verify it matches your code (lib.rs line 14 and Anchor.toml lines 9, 12)
+
+# 3. Fund deployer (if needed)
+solana airdrop 2 --keypair ./keys/deployer.json
+
+# 4. Build and deploy
+anchor clean
+anchor build
+anchor deploy --provider.cluster devnet
+
+# 5. Verify
+solana program show $PROGRAM_ID --url devnet
+```
+
 ## Prerequisites
 
 ### 1. Install Dependencies
-
-#### Windows
-
-```powershell
-# Install Rust
-# Download and run rustup-init.exe from https://rustup.rs/
-# Or use: winget install Rustlang.Rustup
-
-# Install Solana CLI
-# Download from https://release.solana.com/v1.18.20/solana-install-init-x86_64-pc-windows-msvc.exe
-# Run the installer
-
-# Install Node.js (v18+)
-# Download from https://nodejs.org/
-# Or use: winget install OpenJS.NodeJS
-
-# Install Yarn
-npm install -g yarn
-```
 
 #### Linux
 
@@ -65,6 +68,24 @@ brew install node@18
 npm install -g yarn
 ```
 
+#### Windows
+
+```powershell
+# Install Rust
+# Download and run rustup-init.exe from https://rustup.rs/
+# Or use: winget install Rustlang.Rustup
+
+# Install Solana CLI
+# Download from https://release.solana.com/v1.18.20/solana-install-init-x86_64-pc-windows-msvc.exe
+
+# Install Node.js (v18+)
+# Download from https://nodejs.org/
+# Or use: winget install OpenJS.NodeJS
+
+# Install Yarn
+npm install -g yarn
+```
+
 ### 2. Install Anchor
 
 ```bash
@@ -88,241 +109,419 @@ node --version     # Should show v18.x or later
 anchor --version   # Should show 0.32.1
 ```
 
-## Setup
+## Deployment Steps
 
-### 1. Configure Solana CLI for Devnet
+### Step 1: Configure Solana for Devnet
 
 ```bash
 # Set to devnet
 solana config set --url devnet
 
-# Generate or use existing keypair
-solana-keygen new -o ~/.config/solana/devnet-keypair.json
-
-# Or use existing keypair
-solana config set --keypair ~/path/to/your-keypair.json
-
-# Check balance
-solana balance
-
-# Airdrop SOL for testing (if needed)
-solana airdrop 2
+# Verify configuration
+solana config get
 ```
 
-### 2. Update Anchor Configuration
-
-Edit `Anchor.toml` to ensure devnet settings:
-
-```toml
-[provider]
-cluster = "devnet"
-wallet = "./keys/deployer.json"
-
-[programs.devnet]
-fee_manager = "YOUR_PROGRAM_ID_HERE"
-```
-
-### 3. Generate Program ID (First Time Only)
+### Step 2: Generate Project Keypairs
 
 ```bash
-# Generate new program ID
+# Run the setup script to generate deployer, distributor, and governance keypairs
+./setup.sh
+
+# This creates three keypairs in ./keys/:
+# - deployer.json (for deploying/upgrading the program)
+# - distributor.json (for payout operations)
+# - governance.json (for governance operations)
+
+# Save the displayed public keys for later use
+```
+
+### Step 3: Generate or Use Existing Program Keypair
+
+**CRITICAL: The program ID must be consistent across all files!**
+
+```bash
+# Check if program keypair exists
+ls target/deploy/fee_manager-keypair.json
+
+# If it doesn't exist, generate it:
 solana-keygen new -o target/deploy/fee_manager-keypair.json
 
-# Copy pubkey
-solana address -k target/deploy/fee_manager-keypair.json
-
-# Update lib.rs with the new program ID
-# declare_id!("YOUR_PROGRAM_ID_HERE");
-
-# Update Anchor.toml with the same program ID
+# Get the program ID
+PROGRAM_ID=$(solana address -k target/deploy/fee_manager-keypair.json)
+echo "Program ID: $PROGRAM_ID"
 ```
 
-## Build and Deploy
+### Step 4: Update Program ID in Code
 
-### 1. Build the Program
+**You MUST update the program ID in TWO places:**
+
+1. **Update `programs/fee-manager/src/lib.rs` (line 14):**
+   ```rust
+   declare_id!("YOUR_PROGRAM_ID_FROM_STEP_3");
+   ```
+
+2. **Update `Anchor.toml` (lines 9 and 12):**
+   ```toml
+   [programs.localnet]
+   fee_manager = "YOUR_PROGRAM_ID_FROM_STEP_3"
+
+   [programs.devnet]
+   fee_manager = "YOUR_PROGRAM_ID_FROM_STEP_3"
+   ```
+
+### Step 5: Fund the Deployer Account
 
 ```bash
-# Navigate to project directory
-cd /path/to/app-smart-contracts
+# Get SOL from devnet faucet
+solana airdrop 2 --keypair ./keys/deployer.json
+
+# If airdrop fails due to rate limiting, try:
+# 1. Wait 5-10 minutes and retry
+# 2. Use web faucet: https://faucet.solana.com/
+# 3. Use smaller amounts: solana airdrop 1 --keypair ./keys/deployer.json
+
+# Verify balance (need at least 2 SOL for deployment)
+solana balance --keypair ./keys/deployer.json
+```
+
+### Step 6: Build the Program
+
+```bash
+# Clean previous builds (if any)
+anchor clean
 
 # Build the program
 anchor build
 
-# Verify build succeeded
-# Check target/deploy/fee_manager.so exists
+# Verify the build output exists
+ls -lh target/deploy/fee_manager.so
+ls target/deploy/fee_manager-keypair.json
 ```
 
-### 2. Deploy to Devnet
+### Step 7: Deploy to Devnet
 
 ```bash
-# Deploy using Anchor
+# Deploy the program
 anchor deploy --provider.cluster devnet
 
-# Or deploy using Solana CLI
-solana program deploy target/deploy/fee_manager.so --program-id target/deploy/fee_manager-keypair.json
+# Expected output:
+# Deploying cluster: https://api.devnet.solana.com
+# Upgrade authority: ./keys/deployer.json
+# Deploying program "fee_manager"...
+# Program path: .../target/deploy/fee_manager.so...
+# Program Id: <YOUR_PROGRAM_ID>
+# Deploy success
 ```
 
-### 3. Verify Deployment
+### Step 8: Verify Deployment
 
 ```bash
-# Check program exists
-solana program show YOUR_PROGRAM_ID
+# Get your program ID
+PROGRAM_ID=$(solana address -k target/deploy/fee_manager-keypair.json)
 
-# Should show:
-# - Program Id
-# - Authority
-# - Balance
-# - Last Deploy
+# Check program on devnet
+solana program show $PROGRAM_ID --url devnet
 
-# Check in Solana Explorer
-# https://explorer.solana.com/address/YOUR_PROGRAM_ID?cluster=devnet
+# Expected output should show:
+# - Program Id: <YOUR_PROGRAM_ID>
+# - Owner: BPFLoaderUpgradeab1e11111111111111111111111
+# - ProgramData Address: <address>
+# - Authority: <your deployer pubkey>
+# - Last Deployed In Slot: <slot>
+# - Data Length: <bytes>
+
+# View in Solana Explorer
+echo "https://explorer.solana.com/address/$PROGRAM_ID?cluster=devnet"
 ```
 
 ## Post-Deployment Setup
 
-### 1. Initialize Config
+### Step 9: Install Node Dependencies
 
 ```bash
-# Run initialization script
+# Install project dependencies
+yarn install
+```
+
+### Step 10: Initialize Config
+
+```bash
+# Run initialization script (will use governance and distributor keypairs from Step 2)
 ts-node tasks/instructions/initialize_config.ts
+
+# This will:
+# - Create the config account
+# - Set governance and distributor authorities
+# - Initialize fee distribution ratios
+# - Create vault PDAs
 ```
 
-Or manually call the instruction with your parameters:
-
-- Governance keypair
-- Distributor keypair
-- Fee ratios (must sum to 10,000 bps)
-
-### 2. Fund Vaults
+### Step 11: Verify Setup
 
 ```bash
-# Fund core vault with initial fees
-solana transfer <core_vault_pda> <amount> --allow-unfunded-recipient
+# Check config state
+ts-node tasks/logs/state.ts
+
+# Check PDAs
+ts-node tasks/logs/pdas.ts
 ```
 
-### 3. Run Tests
+### Step 12: Run Tests
 
 ```bash
 # Test on devnet
 anchor test --skip-local-validator --provider.cluster devnet
+
+# Or run specific test suites
+yarn test
 ```
 
-## Verification Checklist
+## Deployment Checklist
 
-- [ ] Program deployed successfully
-- [ ] Program ID matches Anchor.toml
-- [ ] Config account initialized
-- [ ] Vaults funded
-- [ ] All tests pass on devnet
-- [ ] Can make payouts
-- [ ] Rate limiting works
-- [ ] Governance functions work
-- [ ] Timelock functions work
+Use this checklist to ensure everything is set up correctly:
+
+- [ ] ✅ **Step 1:** Solana CLI configured for devnet
+- [ ] ✅ **Step 2:** Generated deployer, distributor, and governance keypairs
+- [ ] ✅ **Step 3:** Program keypair exists in `target/deploy/`
+- [ ] ✅ **Step 4:** Program ID updated in `lib.rs` and `Anchor.toml`
+- [ ] ✅ **Step 5:** Deployer account funded with at least 2 SOL
+- [ ] ✅ **Step 6:** Program built successfully
+- [ ] ✅ **Step 7:** Program deployed to devnet
+- [ ] ✅ **Step 8:** Deployment verified in explorer
+- [ ] ✅ **Step 9:** Node dependencies installed
+- [ ] ✅ **Step 10:** Config initialized
+- [ ] ✅ **Step 11:** Setup verified
+- [ ] ✅ **Step 12:** Tests passing
 
 ## Troubleshooting
 
-### Build Fails
+### Error: "No default signer found"
 
+**Cause:** Deployer keypair doesn't exist.
+
+**Solution:**
+```bash
+./setup.sh
+```
+
+### Error: "Insufficient funds for spend"
+
+**Cause:** Deployer account has no SOL or not enough SOL.
+
+**Solution:**
+```bash
+# Try airdrop
+solana airdrop 2 --keypair ./keys/deployer.json
+
+# If rate limited, wait 5-10 minutes or use web faucet
+# https://faucet.solana.com/
+# Enter address: 11111111111111111111111111111111 (your deployer address)
+
+# Check balance
+solana balance --keypair ./keys/deployer.json
+```
+
+### Error: "Airdrop request failed" (Rate Limited)
+
+**Cause:** Devnet faucet has rate limits.
+
+**Solutions:**
+1. Wait 5-10 minutes and retry
+2. Use web faucet: https://faucet.solana.com/
+3. Use a different network temporarily
+4. Try smaller amounts: `solana airdrop 1 --keypair ./keys/deployer.json`
+
+### Error: "Program ID mismatch" or "Failed to verify program"
+
+**Cause:** Program ID in code doesn't match the keypair.
+
+**Solution:**
+```bash
+# Get actual program ID
+PROGRAM_ID=$(solana address -k target/deploy/fee_manager-keypair.json)
+echo "Your Program ID: $PROGRAM_ID"
+
+# Update lib.rs line 14:
+# declare_id!("$PROGRAM_ID");
+
+# Update Anchor.toml lines 9 and 12:
+# fee_manager = "$PROGRAM_ID"
+
+# Rebuild
+anchor clean
+anchor build
+anchor deploy --provider.cluster devnet
+```
+
+### Build Fails with Compile Errors
+
+**Solution:**
 ```bash
 # Clean and rebuild
 anchor clean
+cargo clean
 anchor build
 ```
 
-### Deployment Fails - Insufficient Balance
+### Deployment Succeeds but Tests Fail
 
+**Solution:**
 ```bash
-# Check balance
-solana balance
+# 1. Verify program is deployed
+solana program show $(solana address -k target/deploy/fee_manager-keypair.json) --url devnet
 
-# Airdrop more SOL
-solana airdrop 5
-```
-
-### Program Update Fails
-
-```bash
-# Ensure you have upgrade authority
-solana program show YOUR_PROGRAM_ID
-
-# Upgrade the program
-anchor upgrade target/deploy/fee_manager.so --program-id YOUR_PROGRAM_ID
-```
-
-### Tests Fail on Devnet
-
-```bash
-# Check program is deployed
-solana program show YOUR_PROGRAM_ID
-
-# Verify config is initialized
+# 2. Check if config is initialized
 ts-node tasks/logs/state.ts
 
-# Re-check test setup
+# 3. If not initialized, run:
+ts-node tasks/instructions/initialize_config.ts
+
+# 4. Re-run tests
+anchor test --skip-local-validator --provider.cluster devnet
 ```
 
-## Monitoring
+### Warning: "fee-manager generated 17 warnings"
 
-### View Program
+**Cause:** Non-critical compiler warnings (unused imports, variables, etc.)
+
+**Solution:** These are safe to ignore during initial deployment. They can be fixed later for production.
+
+## Common Issues and Solutions
+
+### Issue: "Where do I check my deployer balance?"
 
 ```bash
-# Check program info
-solana program show YOUR_PROGRAM_ID
+solana balance --keypair ./keys/deployer.json
+```
 
-# View recent transactions
-solana transaction-history
+### Issue: "How do I know if my program is deployed?"
+
+```bash
+PROGRAM_ID=$(solana address -k target/deploy/fee_manager-keypair.json)
+solana program show $PROGRAM_ID --url devnet
+```
+
+### Issue: "Config initialization fails"
+
+Make sure:
+1. Program is deployed first
+2. Deployer has enough SOL
+3. Program ID is correct in all files
+
+### Issue: "Need to update/upgrade the program"
+
+```bash
+# Make your code changes
+# Update version if needed
+anchor build
+anchor upgrade target/deploy/fee_manager.so --program-id $(solana address -k target/deploy/fee_manager-keypair.json) --provider.cluster devnet
+```
+
+## Monitoring Your Deployment
+
+### View Program Status
+
+```bash
+# Get program ID
+PROGRAM_ID=$(solana address -k target/deploy/fee_manager-keypair.json)
+
+# View program details
+solana program show $PROGRAM_ID --url devnet
+
+# View in Solana Explorer
+echo "https://explorer.solana.com/address/$PROGRAM_ID?cluster=devnet"
 ```
 
 ### View Config State
 
 ```bash
-# Log current state
+# Check current configuration
 ts-node tasks/logs/state.ts
+
+# Check PDAs
+ts-node tasks/logs/pdas.ts
 ```
 
-### Monitor Events
+### Monitor Transactions
 
-Use Solana Explorer to monitor transactions:
-
+Visit Solana Explorer to see all program transactions:
 ```
-https://explorer.solana.com/address/YOUR_PROGRAM_ID?cluster=devnet
+https://explorer.solana.com/address/<YOUR_PROGRAM_ID>?cluster=devnet
 ```
 
-## Next Steps
+## Next Steps After Deployment
 
-After successful devnet deployment:
+1. ✅ **Test All Instructions**
+   - Initialize config
+   - Split fees
+   - Payout operations
+   - Governance functions
 
-1. Run comprehensive tests
-2. Review all security features
-3. Test emergency pause functionality
-4. Verify timelock behavior
-5. Test rate limiting
-6. Proceed to mainnet deployment
+2. ✅ **Verify Security Features**
+   - Pause/unpause functionality
+   - Governance timelock
+   - Rate limiting
+   - Authority checks
 
-## Rollback
+3. ✅ **Run Full Test Suite**
+   ```bash
+   anchor test --skip-local-validator --provider.cluster devnet
+   ```
 
-To rollback in case of issues:
+4. ✅ **Document Your Deployment**
+   - Save program ID
+   - Save all keypair addresses
+   - Record deployment date/time
+   - Note any configuration details
+
+5. ✅ **Prepare for Mainnet** (when ready)
+   - Review security checklist
+   - Complete audit (if required)
+   - Follow mainnet deployment guide
+
+## Useful Commands Reference
 
 ```bash
-# Deploy previous version
-anchor deploy -- --program-id YOUR_PROGRAM_ID
+# Check Solana config
+solana config get
 
-# Or close the program entirely
-solana program close YOUR_PROGRAM_ID
+# Check balance
+solana balance --keypair ./keys/deployer.json
+
+# Get program ID
+solana address -k target/deploy/fee_manager-keypair.json
+
+# View program
+solana program show <PROGRAM_ID> --url devnet
+
+# Build program
+anchor build
+
+# Deploy program
+anchor deploy --provider.cluster devnet
+
+# Upgrade program
+anchor upgrade target/deploy/fee_manager.so --program-id <PROGRAM_ID> --provider.cluster devnet
+
+# Run tests
+anchor test --skip-local-validator --provider.cluster devnet
 ```
 
 ## Resources
 
-- [Solana Devnet Explorer](https://explorer.solana.com/?cluster=devnet)
-- [Anchor Documentation](https://www.anchor-lang.com/)
-- [Solana Cookbook](https://solanacookbook.com/)
+- **Solana Devnet Explorer:** https://explorer.solana.com/?cluster=devnet
+- **Solana Faucet:** https://faucet.solana.com/
+- **Anchor Documentation:** https://www.anchor-lang.com/
+- **Solana Cookbook:** https://solanacookbook.com/
+- **Solana CLI Reference:** https://docs.solana.com/cli
 
-## Support
+## Need Help?
 
-For issues during deployment:
+If you encounter issues not covered in this guide:
 
-1. Check logs for error messages
-2. Verify all prerequisites installed
-3. Ensure sufficient SOL balance
-4. Check program ID matches everywhere
-5. Verify keypair permissions
+1. ✅ Check the **Troubleshooting** section above
+2. ✅ Verify all **Prerequisites** are installed correctly
+3. ✅ Ensure **Program ID** matches everywhere
+4. ✅ Confirm **deployer has sufficient SOL**
+5. ✅ Review error messages carefully
+6. ✅ Check Solana Explorer for transaction details
