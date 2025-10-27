@@ -66,9 +66,8 @@ pub struct SplitFees<'info> {
     )]
     pub treasury_vault: SystemAccount<'info>,
 
-    /// Authorized governance signer.
-    #[account(address = config_account.governance @ErrorCode::UnauthorizedGovernance)]
-    pub governance: Signer<'info>,
+    /// Signer - can be governance or distributor
+    pub signer: Signer<'info>,
 
     /// System program used for SOL transfers.
     pub system_program: Program<'info, System>,
@@ -125,13 +124,15 @@ pub fn split_fees(ctx: Context<SplitFees>) -> Result<()> {
     // Ensure the program is not paused
     require!(!ctx.accounts.config_account.paused, ErrorCode::Paused);
 
-    // Rate limiting: check governance operation interval
-    // DISABLED FOR TESTING - UNCOMMENT FOR PRODUCTION
+    // Check if signer is either governance or distributor
+    let signer_key = ctx.accounts.signer.key();
+    let is_authorized = signer_key == ctx.accounts.config_account.governance 
+        || signer_key == ctx.accounts.config_account.distributor;
+    
+    require!(is_authorized, ErrorCode::UnauthorizedGovernance);
+
+    // No rate limiting - you control when to call this (hourly)
     let now = Clock::get()?.unix_timestamp;
-    // require!(
-    //     now - ctx.accounts.config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
-    //     ErrorCode::OperationTooFrequent
-    // );
 
     let core_vault = ctx.accounts.core_vault.to_account_info();
 
