@@ -6,10 +6,14 @@ import { parseUnits } from '../../tests/utils/format';
 
 async function payout() {
   const txId = await program.methods
-    .payout({ referral: {} }, parseUnits(0.1))
+    .payout(
+      { referral: {} },           // VaultType
+      parseUnits(0.1),            // Amount in lamports
+      { referrals: {} }           // PayoutPurpose (must match vault type)
+    )
     .accounts({
       vault: PDA.referralVault,
-      recipient: anchor.web3.Keypair.generate().publicKey, //place pubkey that will receive payout
+      recipient: "11111111111111111111111111111111", //place pubkey that will receive payout
       distributor: DISTRIBUTOR_KEYPAIR.publicKey,
     })
     .signers([DISTRIBUTOR_KEYPAIR])

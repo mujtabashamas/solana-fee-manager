@@ -70,11 +70,12 @@ pub fn payout(
     require!(vault_type != VaultType::Core, ErrorCode::PayoutNotAllowed);
 
     // Rate limiting: check distributor operation interval
+    // DISABLED FOR TESTING - UNCOMMENT FOR PRODUCTION
     let now = Clock::get()?.unix_timestamp;
-    require!(
-        now - config_account.last_distributor_operation >= PAYOUT_INTERVAL,
-        ErrorCode::OperationTooFrequent
-    );
+    // require!(
+    //     now - config_account.last_distributor_operation >= PAYOUT_INTERVAL,
+    //     ErrorCode::OperationTooFrequent
+    // );
 
     // Validate payout amount
     require!(

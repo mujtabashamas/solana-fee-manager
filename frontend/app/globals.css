@@ -1,0 +1,79 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 210 10% 14%;
+    --foreground: 0 0% 100%;
+    --card: 210 10% 18%;
+    --card-foreground: 0 0% 100%;
+    --popover: 210 10% 18%;
+    --popover-foreground: 0 0% 100%;
+    --primary: 195 100% 60%;
+    --primary-foreground: 210 10% 10%;
+    --secondary: 210 10% 24%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 210 10% 24%;
+    --muted-foreground: 210 10% 80%;
+    --accent: 195 80% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 85% 65%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 210 10% 26%;
+    --input: 210 10% 24%;
+    --ring: 195 100% 60%;
+    --radius: 0.5rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}
+
+.gradient-bg {
+  background: linear-gradient(135deg, #161c24 0%, #1e242d 50%, #161c24 100%);
+}
+
+.teal-glow {
+  box-shadow: 0 0 20px rgba(0, 195, 255, 0.35);
+}
+
+.cybernetic-border {
+  border: 1px solid rgba(0, 195, 255, 0.4);
+  box-shadow: inset 0 0 10px rgba(0, 195, 255, 0.15);
+}
+
+.app-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.app-table th {
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 500;
+  text-transform: uppercase;
+  font-size: 0.75rem;
+  letter-spacing: 0.05em;
+}
+
+.app-table td {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.app-positive {
+  color: #00ff88;
+}
+
+.app-negative {
+  color: #ff3366;
+}
+
+.app-neutral {
+  color: rgba(255, 255, 255, 0.7);
+}
