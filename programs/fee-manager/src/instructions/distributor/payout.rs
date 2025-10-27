@@ -5,7 +5,7 @@ use crate::{
     errors::ErrorCode,
     events::PayoutEvent,
     states::*,
-    types::{payout::PayoutPurpose, vault::VaultType},
+    types::{PayoutPurpose, VaultType},
     utils::sol::transfer_sol_from_vault,
 };
 

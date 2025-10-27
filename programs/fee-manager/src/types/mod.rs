@@ -1,2 +1,2 @@
 pub mod vault;
-pub use vault::*;
+pub use vault::{PayoutPurpose, VaultType};
