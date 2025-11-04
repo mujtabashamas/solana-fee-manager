@@ -2,7 +2,7 @@ use anchor_lang::prelude::*;
 
 use crate::{
     constants::{
-        CASHBACK_VAULT_SEED, CORE_VAULT_SEED, GIVEAWAY_VAULT_SEED, GOVERNANCE_INTERVAL,
+        CASHBACK_VAULT_SEED, CORE_VAULT_SEED, GIVEAWAY_VAULT_SEED,
         REFERRAL_VAULT_SEED, SAFETY_RESERVE_VAULT_SEED, TREASURY_VAULT_SEED,
     },
     errors::ErrorCode,
@@ -114,7 +114,6 @@ impl<'info> SplitFees<'info> {
 /// # Constraints  
 /// - `core_vault` must have a positive balance after rent exemption.  
 /// - All transfers are signed with the core vault PDA.
-/// - Rate limiting: governance operations can only occur after GOVERNANCE_INTERVAL.
 ///
 /// # Behavior  
 /// - Retrieves current lamports in core vault minus rent exemption.  
@@ -131,7 +130,6 @@ pub fn split_fees(ctx: Context<SplitFees>) -> Result<()> {
     
     require!(is_authorized, ErrorCode::UnauthorizedGovernance);
 
-    // No rate limiting - you control when to call this (hourly)
     let now = Clock::get()?.unix_timestamp;
 
     let core_vault = ctx.accounts.core_vault.to_account_info();

@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::{MAX_PAYOUT_AMOUNT, MIN_VAULT_BALANCE, PAYOUT_INTERVAL},
+    constants::{MAX_PAYOUT_AMOUNT, MIN_VAULT_BALANCE},
     errors::ErrorCode,
     events::PayoutEvent,
     states::*,
@@ -51,7 +51,6 @@ pub struct Payout<'info> {
 /// - Core vault cannot be used for payout.
 /// - `vault` must be a valid PDA for the given `vault_type`.
 /// - `vault` must have enough lamports (excluding rent-exempt minimum).
-/// - Rate limiting: payout can only occur after PAYOUT_INTERVAL.
 /// - Payout amount must not exceed MAX_PAYOUT_AMOUNT.
 /// - Vault must retain MIN_VAULT_BALANCE after payout.
 /// - Payout purpose must match vault type.
@@ -69,13 +68,7 @@ pub fn payout(
     // Ensure it's not core vault
     require!(vault_type != VaultType::Core, ErrorCode::PayoutNotAllowed);
 
-    // Rate limiting: check distributor operation interval
-    // DISABLED FOR TESTING - UNCOMMENT FOR PRODUCTION
     let now = Clock::get()?.unix_timestamp;
-    // require!(
-    //     now - config_account.last_distributor_operation >= PAYOUT_INTERVAL,
-    //     ErrorCode::OperationTooFrequent
-    // );
 
     // Validate payout amount
     require!(

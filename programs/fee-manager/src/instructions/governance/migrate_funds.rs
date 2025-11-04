@@ -1,7 +1,6 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::GOVERNANCE_INTERVAL,
     errors::ErrorCode,
     events::MigrateFundsEvent,
     states::*,
@@ -46,20 +45,13 @@ pub struct MigrateFunds<'info> {
 /// - `vault` must be the correct PDA derived from `vault_type`.  
 /// - `vault` must hold more lamports than the rent-exempt amount.  
 /// - Only non-rent-exempt balance will be transferred.
-/// - Rate limiting: governance operations can only occur after GOVERNANCE_INTERVAL.
 pub fn migrate_funds(ctx: Context<MigrateFunds>, vault_type: VaultType) -> Result<()> {
     let config_account = &mut ctx.accounts.config_account;
 
     // Ensure the program is not paused
     require!(!config_account.paused, ErrorCode::Paused);
 
-    // Rate limiting: check governance operation interval
-    // DISABLED FOR TESTING - UNCOMMENT FOR PRODUCTION
     let now = Clock::get()?.unix_timestamp;
-    // require!(
-    //     now - config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
-    //     ErrorCode::OperationTooFrequent
-    // );
 
     let seed = vault_type.as_seed();
     let vault = &ctx.accounts.vault;

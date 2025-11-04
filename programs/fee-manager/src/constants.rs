@@ -16,16 +16,6 @@ pub const INITIAL_GOVERNANCE: Pubkey = pubkey!("11111111111111111111111111111111
 /// 100_00 BPS = 100%. Use this to validate that vault fee allocations do not exceed this cap.
 pub const MAX_FEE_BASIS_POINTS: u16 = 100_00;
 
-// Rate limiting constants for operations
-/// Minimum time interval (in seconds) between governance operations (24 hours)
-pub const GOVERNANCE_INTERVAL: i64 = 86400;
-
-/// Minimum time interval (in seconds) between distributor operations (1 hour)
-pub const DISTRIBUTOR_INTERVAL: i64 = 3600;
-
-/// Minimum time interval (in seconds) between payout operations (5 minutes)
-pub const PAYOUT_INTERVAL: i64 = 300;
-
 // Payout limits
 /// Maximum amount in lamports that can be paid out in a single transaction (1000 SOL)
 pub const MAX_PAYOUT_AMOUNT: u64 = 1_000_000_000_000;

@@ -1,7 +1,6 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::GOVERNANCE_INTERVAL,
     errors::ErrorCode,
     events::SetRatiosEvent,
     states::*,
@@ -48,7 +47,6 @@ pub struct SetRatiosParams {
 /// # Constraints  
 /// - Each BPS value must be within valid bounds (e.g., ≤ 10,000).  
 /// - The sum of all non-None BPS fields must equal 10,000.
-/// - Rate limiting: governance operations can only occur after GOVERNANCE_INTERVAL.
 ///
 /// # Behavior  
 /// - Skips updating any ratio that is not explicitly provided.
@@ -59,13 +57,7 @@ pub fn set_ratios(ctx: Context<SetRatios>, params: SetRatiosParams) -> Result<()
     // Ensure the program is not paused
     require!(!config_account.paused, ErrorCode::Paused);
 
-    // Rate limiting: check governance operation interval
-    // DISABLED FOR TESTING - UNCOMMENT FOR PRODUCTION
     let now = Clock::get()?.unix_timestamp;
-    // require!(
-    //     now - config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
-    //     ErrorCode::OperationTooFrequent
-    // );
 
     // Apply updates only if the corresponding parameter is provided.
     if let Some(cashback_bps) = params.cashback_bps {

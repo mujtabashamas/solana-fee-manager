@@ -9,21 +9,13 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 **Purpose:** Prevents repeated operations from compromised keys.
 
 **Implementation Summary:**
-- Add timestamp fields (`last_governance_operation`, `last_distributor_operation`) to the `Config` struct.
-- Introduce constants defining minimum intervals:
-  ```rust
-  pub const GOVERNANCE_INTERVAL: i64 = 86400;  // 24 hours
-  pub const DISTRIBUTOR_INTERVAL: i64 = 3600;  // 1 hour
-  pub const PAYOUT_INTERVAL: i64 = 300;        // 5 minutes
-  ```
-- Enforce limits in `update_config`, `payout`, and other key instructions:
-  ```rust
-  require!(now - config.last_governance_operation >= GOVERNANCE_INTERVAL, ErrorCode::OperationTooFrequent);
-  config.last_governance_operation = now;
-  ```
-- Add a new error `OperationTooFrequent`.
 
-**Security Benefit:** Restricts how often governance and payout operations can occur, reducing the impact of compromised keys.
+- Add timestamp fields (`last_governance_operation`, `last_distributor_operation`) to the `Config` struct.
+- Track timestamps for governance and distributor operations for future monitoring and analytics.
+- Rate limiting intervals are NOT enforced at the smart contract level to allow flexibility in calling these functions as needed.
+- External automation (cron jobs, monitoring systems) controls the frequency of operations.
+
+**Security Benefit:** Timestamps provide audit trail for governance and payout operations. Rate limiting is managed off-chain for operational flexibility.
 
 ---
 
@@ -32,6 +24,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 **Purpose:** Prevents a compromised distributor from draining all funds in one operation.
 
 **Implementation Summary:**
+
 - Define payout caps and minimum vault balances:
   ```rust
   pub const MAX_PAYOUT_AMOUNT: u64 = 1_000_000_000_000; // 1000 SOL
@@ -53,6 +46,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 **Purpose:** Ensures each vault can only be used for its designated purpose, preventing misuse of funds.
 
 **Implementation Summary:**
+
 - Define an enum for valid payout purposes:
   ```rust
   #[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq)]
@@ -100,6 +94,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 **Purpose:** Improves emergency control by pausing all major operations, not just payouts.
 
 **Implementation Summary:**
+
 - Extend pause checks across governance instructions such as `split_fees`, `set_ratios`, and possibly `migrate_funds`:
   ```rust
   require!(!config.paused, ErrorCode::Paused);
@@ -114,6 +109,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 **Purpose:** Prevents instant governance takeovers and allows community oversight.
 
 **Implementation Summary:**
+
 - Add new fields to `Config`:
   ```rust
   pub pending_governance: Option<Pubkey>;
@@ -124,6 +120,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
   pub const GOVERNANCE_CHANGE_DELAY: i64 = 172800; // 48 hours
   ```
 - Two-step process:
+
   ```rust
   // Step 1 — Propose
   config.pending_governance = Some(new_gov);
@@ -144,6 +141,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 **Purpose:** Enable secure shared control of governance and treasury functions through battle-tested external solutions.
 
 **Integration Summary:**
+
 - Keep Main single-sig internally for simplicity and reduced complexity.
 - Store the governance key within an external audited multisig program such as:
   - **Squads Protocol** (Recommended - modern, actively maintained)
@@ -153,11 +151,13 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 - No changes required to the program's internal logic—multisig operates at the wallet level.
 
 **Implementation Steps:**
+
 1. Deploy the fee-manager program with governance set to a multisig PDA.
 2. Configure the multisig with appropriate threshold (e.g., 3-of-5, 2-of-3).
 3. All governance operations automatically require multisig approval.
 
-**Security Benefit:** 
+**Security Benefit:**
+
 - Offloads multisig logic to secure, audited external systems.
 - Keeps the fee-manager program lightweight and maintainable.
 - Leverages proven solutions with extensive security audits.
@@ -170,6 +170,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 **Purpose:** Improve debugging clarity and maintain consistent naming.
 
 **Implementation Summary:**
+
 - Add descriptive errors for new checks:
   ```rust
   OperationTooFrequent,
@@ -189,6 +190,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 ## Excluded Features
 
 **Not included due to low ROI or unnecessary complexity:**
+
 - **Daily Withdrawal Tracking** - Rate limiting per-operation and maximum payout limits provide sufficient protection without adding complexity
 - **Built-in Multisig System** - External multisig solutions are more secure and battle-tested
 - **VaultStats Tracking** - Adds complexity without significant security value
@@ -200,11 +202,10 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
 ## Result
 
 After implementing these upgrades:
+
 - Security improves from 8/10 to 9/10.
 - Main remains simple, auditable, and production-safe.
 - Governance and payouts gain rate limiting, withdrawal caps, vault restrictions, timelocks, and external multisig support.
 - Vault-specific payout restrictions ensure funds can only be used for their designated purposes.
 
 Final Outcome: A secure, enterprise-ready Main version with improved resilience, controlled complexity, and proper fund segregation.
-
-

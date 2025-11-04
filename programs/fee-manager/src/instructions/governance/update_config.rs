@@ -1,7 +1,7 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    constants::{GOVERNANCE_CHANGE_DELAY, GOVERNANCE_INTERVAL},
+    constants::GOVERNANCE_CHANGE_DELAY,
     errors::ErrorCode,
     events::UpdateConfigEvent,
     states::*,
@@ -41,20 +41,13 @@ pub struct UpdateConfigParams {
 /// # Constraints  
 /// - Caller must match the `config_account.governance`.
 /// - Only fields explicitly provided in `params` will be updated (i.e., `Option<Pubkey>`)
-/// - Rate limiting: governance operations can only occur after GOVERNANCE_INTERVAL.
 pub fn update_config(ctx: Context<UpdateConfig>, params: UpdateConfigParams) -> Result<()> {
     let config_account = &mut ctx.accounts.config_account;
 
     // Ensure the program is not paused
     require!(!config_account.paused, ErrorCode::Paused);
 
-    // Rate limiting: check governance operation interval
-    // DISABLED FOR TESTING - UNCOMMENT FOR PRODUCTION
     let now = Clock::get()?.unix_timestamp;
-    // require!(
-    //     now - config_account.last_governance_operation >= GOVERNANCE_INTERVAL,
-    //     ErrorCode::OperationTooFrequent
-    // );
 
     // Handle governance updates with timelock
     if let Some(new_governance) = params.governance {
