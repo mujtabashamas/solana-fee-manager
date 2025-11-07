@@ -8,7 +8,7 @@ import {
   DISTRIBUTOR_KEYPAIR,
 } from '../constants';
 import { PDA } from '../PDAs';
-import { bps } from '../../tests/utils/format';
+import { bps } from '../../tests-old (deprc)/utils/format';
 
 export const FEE_RATIOS = {
   cashbackBps: bps(20),

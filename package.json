@@ -14,11 +14,7 @@
     "program:migrateFunds": "yarn run ts-node ./tasks/instructions/migrate_funds.ts",
     "program:payout": "yarn run ts-node ./tasks/instructions/payout.ts",
     "test": "anchor test --skip-local-validator",
-    "test:all": "ts-node run-tests.ts all",
-    "test:governance": "ts-node run-tests.ts governance",
-    "test:distributor": "ts-node run-tests.ts distributor",
-    "test:quick": "chmod +x run-all-tests.sh && ./run-all-tests.sh",
-    "test:only": "chmod +x test-only.sh && ./test-only.sh"
+    "test:v2": "chmod +x run-tests-v2.sh && ./run-tests-v2.sh"
   },
   "dependencies": {
     "@coral-xyz/anchor": "^0.32.1"

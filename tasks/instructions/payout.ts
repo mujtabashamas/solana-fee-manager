@@ -2,7 +2,7 @@ import * as anchor from '@coral-xyz/anchor';
 
 import { program, DISTRIBUTOR_KEYPAIR } from '../constants';
 import { PDA } from '../PDAs';
-import { parseUnits } from '../../tests/utils/format';
+import { parseUnits } from '../../tests-old (deprc)/utils/format';
 
 async function payout() {
   const txId = await program.methods
