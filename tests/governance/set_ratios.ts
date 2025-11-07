@@ -12,7 +12,7 @@ describe('set-ratios', () => {
         .setRatios({
           cashbackBps: null,
           referralBps: null,
-          lotteryBps: null,
+          giveawayBps: null,
           safetyReserveBps: null,
           treasuryBps: bps(120),
         })
@@ -28,7 +28,7 @@ describe('set-ratios', () => {
         .setRatios({
           cashbackBps: null,
           referralBps: null,
-          lotteryBps: null,
+          giveawayBps: null,
           safetyReserveBps: null,
           treasuryBps: bps(120),
         })
@@ -46,7 +46,7 @@ describe('set-ratios', () => {
         .setRatios({
           cashbackBps: null,
           referralBps: null,
-          lotteryBps: null,
+          giveawayBps: null,
           safetyReserveBps: null,
           treasuryBps: bps(60),
         })
@@ -63,9 +63,9 @@ describe('set-ratios', () => {
       .setRatios({
         cashbackBps: null,
         referralBps: null,
-        lotteryBps: FEE_RATIOS.treasuryBps,
+        giveawayBps: FEE_RATIOS.treasuryBps,
         safetyReserveBps: null,
-        treasuryBps: FEE_RATIOS.lotteryBps,
+        treasuryBps: FEE_RATIOS.giveawayBps,
       })
       .accounts({ governance: GOVERNANCE_KEYPAIR.publicKey })
       .signers([GOVERNANCE_KEYPAIR])
@@ -75,9 +75,9 @@ describe('set-ratios', () => {
 
     assert.equal(config.cashbackBps, FEE_RATIOS.cashbackBps);
     assert.equal(config.referralBps, FEE_RATIOS.referralBps);
-    assert.equal(config.lotteryBps, FEE_RATIOS.treasuryBps); //updated
+    assert.equal(config.giveawayBps, FEE_RATIOS.treasuryBps); //updated
     assert.equal(config.safetyReserveBps, FEE_RATIOS.safetyReserveBps);
-    assert.equal(config.treasuryBps, FEE_RATIOS.lotteryBps); //updated
+    assert.equal(config.treasuryBps, FEE_RATIOS.giveawayBps); //updated
   });
 
   after(async () => {
@@ -86,7 +86,7 @@ describe('set-ratios', () => {
       .setRatios({
         cashbackBps: FEE_RATIOS.cashbackBps,
         referralBps: FEE_RATIOS.referralBps,
-        lotteryBps: FEE_RATIOS.lotteryBps,
+        giveawayBps: FEE_RATIOS.giveawayBps,
         safetyReserveBps: FEE_RATIOS.safetyReserveBps,
         treasuryBps: FEE_RATIOS.treasuryBps,
       })

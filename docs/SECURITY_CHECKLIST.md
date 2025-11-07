@@ -20,7 +20,7 @@
 - [x] PayoutPurpose enum implemented
 - [x] Purpose validation matching vault type
 - [x] Cashback vault → Cashback purpose only
-- [x] Lottery vault → Lottery purpose only
+- [x] Giveaway vault → Giveaway purpose only
 - [x] Referral vault → Referrals purpose only
 - [x] Safety Reserve and Treasury vaults: no payouts allowed
 
@@ -113,9 +113,8 @@ The program is designed to work with external multisig solutions:
 ## Known Limitations
 
 1. **No Built-in Multisig**: Use external multisig solutions
-2. **Lottery vs Giveaway**: Current implementation uses "lottery" naming. Consider renaming in future version if legal concerns arise.
-3. **Daily Withdrawal Tracking**: Not implemented - rate limiting provides sufficient protection
-4. **Circuit Breaker**: Not implemented - pause functionality is sufficient
+2. **Daily Withdrawal Tracking**: Not implemented - rate limiting provides sufficient protection
+3. **Circuit Breaker**: Not implemented - pause functionality is sufficient
 
 ## Security Rating
 

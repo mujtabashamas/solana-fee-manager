@@ -6,7 +6,6 @@ import { GOVERNANCE_KEYPAIR, DISTRIBUTOR_KEYPAIR, DEPLOYER_KEYPAIR } from '../fi
 import { PDA } from '../fixtures/PDAs';
 import { bps } from '../utils/format';
 import { assertKeysEqual } from '../utils/asserts';
-import { airdropSol } from '../utils/airdrop';
 
 describe('initialize-config', () => {
   it('initialize program fails for unauthorized governance', async () => {
@@ -14,7 +13,15 @@ describe('initialize-config', () => {
       const fakeDeployer = anchor.web3.Keypair.generate();
 
       const connection = anchor.getProvider().connection;
-      await airdropSol(connection, fakeDeployer.publicKey, 10);
+      // Transfer some SOL from governance to fake deployer for testing
+      const transferTx = new anchor.web3.Transaction().add(
+        anchor.web3.SystemProgram.transfer({
+          fromPubkey: GOVERNANCE_KEYPAIR.publicKey,
+          toPubkey: fakeDeployer.publicKey,
+          lamports: 0.1 * anchor.web3.LAMPORTS_PER_SOL,
+        })
+      );
+      await anchor.web3.sendAndConfirmTransaction(connection, transferTx, [GOVERNANCE_KEYPAIR]);
 
       const initializeIx = await program.methods
         .initializeConfig({
@@ -22,7 +29,7 @@ describe('initialize-config', () => {
           distributor: DISTRIBUTOR_KEYPAIR.publicKey,
           cashbackBps: FEE_RATIOS.cashbackBps,
           referralBps: FEE_RATIOS.referralBps,
-          lotteryBps: FEE_RATIOS.lotteryBps,
+          giveawayBps: FEE_RATIOS.giveawayBps,
           safetyReserveBps: FEE_RATIOS.safetyReserveBps,
           treasuryBps: FEE_RATIOS.treasuryBps,
         })
@@ -43,7 +50,7 @@ describe('initialize-config', () => {
           distributor: DISTRIBUTOR_KEYPAIR.publicKey,
           cashbackBps: FEE_RATIOS.cashbackBps,
           referralBps: FEE_RATIOS.referralBps,
-          lotteryBps: FEE_RATIOS.lotteryBps,
+          giveawayBps: FEE_RATIOS.giveawayBps,
           safetyReserveBps: FEE_RATIOS.safetyReserveBps,
           treasuryBps: bps(120),
         })
@@ -62,7 +69,7 @@ describe('initialize-config', () => {
           distributor: DISTRIBUTOR_KEYPAIR.publicKey,
           cashbackBps: FEE_RATIOS.cashbackBps,
           referralBps: FEE_RATIOS.referralBps,
-          lotteryBps: FEE_RATIOS.lotteryBps,
+          giveawayBps: FEE_RATIOS.giveawayBps,
           safetyReserveBps: FEE_RATIOS.safetyReserveBps,
           treasuryBps: bps(60),
         })
@@ -80,7 +87,7 @@ describe('initialize-config', () => {
         distributor: DISTRIBUTOR_KEYPAIR.publicKey,
         cashbackBps: FEE_RATIOS.cashbackBps,
         referralBps: FEE_RATIOS.referralBps,
-        lotteryBps: FEE_RATIOS.lotteryBps,
+        giveawayBps: FEE_RATIOS.giveawayBps,
         safetyReserveBps: FEE_RATIOS.safetyReserveBps,
         treasuryBps: FEE_RATIOS.treasuryBps,
       })
@@ -93,7 +100,7 @@ describe('initialize-config', () => {
     assertKeysEqual(config.distributor, DISTRIBUTOR_KEYPAIR.publicKey);
     assert.equal(config.cashbackBps, FEE_RATIOS.cashbackBps);
     assert.equal(config.referralBps, FEE_RATIOS.referralBps);
-    assert.equal(config.lotteryBps, FEE_RATIOS.lotteryBps);
+    assert.equal(config.giveawayBps, FEE_RATIOS.giveawayBps);
     assert.equal(config.safetyReserveBps, FEE_RATIOS.safetyReserveBps);
     assert.equal(config.treasuryBps, FEE_RATIOS.treasuryBps);
   });

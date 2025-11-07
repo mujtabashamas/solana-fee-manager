@@ -5,7 +5,7 @@
 The **Fee Manager v2.0** program is a Solana smart contract built with [Anchor](https://book.anchor-lang.com/) that handles the configuration and distribution of protocol fees across multiple predefined vaults. It supports governance-controlled fee ratios for:
 
 - Cashback
-- Giveaway (formerly Lottery)
+- Giveaway
 - Referrals
 - Safety Reserve
 - Treasury
@@ -92,7 +92,7 @@ The following instructions can be called by the `governance` account:
   Pauses or unpauses distributor operations (e.g., fee splitting).
 
 - **set_ratios**<br>
-  Updates the basis point [(BPS)](https://en.wikipedia.org/wiki/Basis_point) ratios for each vault (cashback, referral, lottery, safety reserve, treasury).
+  Updates the basis point [(BPS)](https://en.wikipedia.org/wiki/Basis_point) ratios for each vault (cashback, referral, giveaway, safety reserve, treasury).
 
 - **split_fees**<br>
   Distributes accumulated SOL from the core vault to other vaults based on the configured fee ratios.

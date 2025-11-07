@@ -53,13 +53,13 @@ describe('split-fees', () => {
 
     const [
       cashbackVaultBalance,
-      lotteryVaultBalance,
+      giveawayVaultBalance,
       referralVaultBalance,
       safetyReserveVaultBalance,
       treasuryVaultBalance,
     ] = await Promise.all([
       connection.getBalance(PDA.cashbackVault),
-      connection.getBalance(PDA.lotteryVault),
+      connection.getBalance(PDA.giveawayVault),
       connection.getBalance(PDA.referralVault),
       connection.getBalance(PDA.safetyReserveVault),
       connection.getBalance(PDA.treasuryVault),
@@ -70,8 +70,8 @@ describe('split-fees', () => {
       rentExempt + calculatePercentage(fundsToSplit, config.cashbackBps)
     );
     assert.equal(
-      lotteryVaultBalance,
-      rentExempt + calculatePercentage(fundsToSplit, config.lotteryBps)
+      giveawayVaultBalance,
+      rentExempt + calculatePercentage(fundsToSplit, config.giveawayBps)
     );
     assert.equal(
       referralVaultBalance,

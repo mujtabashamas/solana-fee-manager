@@ -52,7 +52,7 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
   #[derive(AnchorSerialize, AnchorDeserialize, Clone, PartialEq)]
   pub enum PayoutPurpose {
       Cashback,
-      Lottery,
+      Giveaway,
       Referrals,
   }
   ```
@@ -70,8 +70,8 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
               purpose == PayoutPurpose::Cashback,
               ErrorCode::InvalidPayoutPurpose
           ),
-          VaultType::Lottery => require!(
-              purpose == PayoutPurpose::Lottery,
+          VaultType::Giveaway => require!(
+              purpose == PayoutPurpose::Giveaway,
               ErrorCode::InvalidPayoutPurpose
           ),
           VaultType::Referrals => require!(
@@ -181,7 +181,6 @@ Technical summary of feature upgrades to enhance Main from 8/10 to 9/10 security
   TimelockNotMet,
   NoPendingChange,
   ```
-- Rename all instances of `lottery` to `giveaway` in code and documentation to avoid legal issues.
 
 **Security Benefit:** Enhances maintainability, auditability, and consistency.
 

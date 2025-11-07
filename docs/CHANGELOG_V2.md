@@ -62,7 +62,7 @@ New `PayoutPurpose` enum:
 ```rust
 pub enum PayoutPurpose {
     Cashback = 0,
-    Lottery = 1,
+    Giveaway = 1,
     Referrals = 2,
 }
 ```
@@ -70,7 +70,7 @@ pub enum PayoutPurpose {
 Vault-to-Purpose mapping:
 
 - Cashback Vault → Cashback purpose only
-- Lottery Vault → Lottery purpose only
+- Giveaway Vault → Giveaway purpose only
 - Referral Vault → Referrals purpose only
 - Safety Reserve & Treasury Vaults → No payouts allowed
 

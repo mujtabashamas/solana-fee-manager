@@ -7,9 +7,9 @@ import { bps } from '../utils/format';
 export const program = anchor.workspace.FeeManager as Program<FeeManager>;
 
 export const FEE_RATIOS = {
-  cashbackBps: bps(12),
-  referralBps: bps(20),
-  giveawayBps: bps(10),
-  safetyReserveBps: bps(6),
-  treasuryBps: bps(52),
+  cashbackBps: bps(20),
+  referralBps: bps(10),
+  giveawayBps: bps(15),
+  safetyReserveBps: bps(25),
+  treasuryBps: bps(30),
 };

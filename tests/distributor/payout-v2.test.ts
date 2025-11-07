@@ -11,12 +11,27 @@ describe('payout-v2 (Security Features)', () => {
   const connection = anchor.getProvider().connection;
 
   before(async () => {
-    // Fund vaults for testing
-    await Promise.all([
-      connection.requestAirdrop(PDA.cashbackVault, 2 * anchor.web3.LAMPORTS_PER_SOL),
-      connection.requestAirdrop(PDA.giveawayVault, 2 * anchor.web3.LAMPORTS_PER_SOL),
-      connection.requestAirdrop(PDA.referralVault, 2 * anchor.web3.LAMPORTS_PER_SOL),
-    ]);
+    // Fund vaults for testing using transfer from governance
+    const vaults = [
+      PDA.cashbackVault,
+      PDA.giveawayVault,
+      PDA.referralVault,
+    ];
+
+    const fundAmount = 2 * anchor.web3.LAMPORTS_PER_SOL;
+    const txn = new anchor.web3.Transaction();
+    
+    for (const vault of vaults) {
+      txn.add(
+        anchor.web3.SystemProgram.transfer({
+          fromPubkey: GOVERNANCE_KEYPAIR.publicKey,
+          toPubkey: vault,
+          lamports: fundAmount,
+        })
+      );
+    }
+
+    await anchor.web3.sendAndConfirmTransaction(connection, txn, [GOVERNANCE_KEYPAIR]);
   });
 
   describe('Vault-Specific Purpose Restrictions', () => {
@@ -145,8 +160,15 @@ describe('payout-v2 (Security Features)', () => {
     });
 
     it('should enforce minimum vault balance of 0.1 SOL', async () => {
-      // Fund with minimal amount
-      await connection.requestAirdrop(PDA.giveawayVault, 0.2 * anchor.web3.LAMPORTS_PER_SOL);
+      // Fund with minimal amount using transfer from governance
+      const fundTx = new anchor.web3.Transaction().add(
+        anchor.web3.SystemProgram.transfer({
+          fromPubkey: GOVERNANCE_KEYPAIR.publicKey,
+          toPubkey: PDA.giveawayVault,
+          lamports: 0.2 * anchor.web3.LAMPORTS_PER_SOL,
+        })
+      );
+      await anchor.web3.sendAndConfirmTransaction(connection, fundTx, [GOVERNANCE_KEYPAIR]);
 
       try {
         // Try to payout more than leaves 0.1 SOL

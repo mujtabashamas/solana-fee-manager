@@ -4,7 +4,6 @@ import { assert } from 'chai';
 import { program } from '../fixtures';
 import { GOVERNANCE_KEYPAIR } from '../fixtures/accounts';
 import { PDA } from '../fixtures/PDAs';
-import { airdropSol } from '../utils/airdrop';
 
 describe('migrate-funds', () => {
   const fundsReceiver = anchor.web3.Keypair.generate();
@@ -13,15 +12,31 @@ describe('migrate-funds', () => {
 
   before(async () => {
     rentExempt = await connection.getMinimumBalanceForRentExemption(0);
-    //fund all vaults for testing
-    await Promise.all([
-      airdropSol(connection, PDA.coreVault, 1),
-      airdropSol(connection, PDA.cashbackVault, 1),
-      airdropSol(connection, PDA.lotteryVault, 1),
-      airdropSol(connection, PDA.referralVault, 1),
-      airdropSol(connection, PDA.safetyReserveVault, 1),
-      airdropSol(connection, PDA.treasuryVault, 1),
-    ]);
+    
+    // Fund all vaults for testing using transfer from governance
+    const vaults = [
+      PDA.coreVault,
+      PDA.cashbackVault,
+      PDA.giveawayVault,
+      PDA.referralVault,
+      PDA.safetyReserveVault,
+      PDA.treasuryVault,
+    ];
+
+    const fundAmount = 1 * anchor.web3.LAMPORTS_PER_SOL;
+    const txn = new anchor.web3.Transaction();
+    
+    for (const vault of vaults) {
+      txn.add(
+        anchor.web3.SystemProgram.transfer({
+          fromPubkey: GOVERNANCE_KEYPAIR.publicKey,
+          toPubkey: vault,
+          lamports: fundAmount,
+        })
+      );
+    }
+
+    await anchor.web3.sendAndConfirmTransaction(connection, txn, [GOVERNANCE_KEYPAIR]);
   });
 
   it('migrate fails for unauthorized governance', async () => {
@@ -72,9 +87,9 @@ describe('migrate-funds', () => {
       vault: PDA.referralVault,
     },
     {
-      name: 'lottery',
-      enumVariant: { lottery: {} },
-      vault: PDA.lotteryVault,
+      name: 'giveaway',
+      enumVariant: { giveaway: {} },
+      vault: PDA.giveawayVault,
     },
     {
       name: 'safetyReserve',
