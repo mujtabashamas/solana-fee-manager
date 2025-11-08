@@ -24,6 +24,7 @@ pub struct Pause<'info> {
 ///
 /// # Constraints  
 /// - Caller must be the governance authority.
+/// - Note: No rate limiting on pause/unpause to allow emergency controls.
 pub fn pause(ctx: Context<Pause>, pause: bool) -> Result<()> {
     let config_account = &mut ctx.accounts.config_account;
     config_account.paused = pause;

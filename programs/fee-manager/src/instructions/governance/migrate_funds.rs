@@ -1,7 +1,10 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    errors::ErrorCode, events::MigrateFundsEvent, states::*, types::vault::VaultType,
+    errors::ErrorCode,
+    events::MigrateFundsEvent,
+    states::*,
+    types::vault::VaultType,
     utils::sol::transfer_sol_from_vault,
 };
 
@@ -9,7 +12,7 @@ use crate::{
 #[derive(Accounts)]
 pub struct MigrateFunds<'info> {
     /// Configuration account containing governance authority
-    #[account(seeds = [Config::CONFIG_SEED_PREFIX], bump)]
+    #[account(mut, seeds = [Config::CONFIG_SEED_PREFIX], bump)]
     pub config_account: Box<Account<'info, Config>>,
 
     /// Vault PDA holding the funds to be migrated.
@@ -43,6 +46,13 @@ pub struct MigrateFunds<'info> {
 /// - `vault` must hold more lamports than the rent-exempt amount.  
 /// - Only non-rent-exempt balance will be transferred.
 pub fn migrate_funds(ctx: Context<MigrateFunds>, vault_type: VaultType) -> Result<()> {
+    let config_account = &mut ctx.accounts.config_account;
+
+    // Ensure the program is not paused
+    require!(!config_account.paused, ErrorCode::Paused);
+
+    let now = Clock::get()?.unix_timestamp;
+
     let seed = vault_type.as_seed();
     let vault = &ctx.accounts.vault;
 
@@ -61,12 +71,15 @@ pub fn migrate_funds(ctx: Context<MigrateFunds>, vault_type: VaultType) -> Resul
         &[&[seed, &[bump]]],
     )?;
 
+    // Update last governance operation timestamp
+    config_account.last_governance_operation = now;
+
     // Emit an event to log the migration details
     emit!(MigrateFundsEvent {
         destination: ctx.accounts.destination.key(),
         vault: vault.key(),
         vault_type,
-        amount: vault_balance
+        amount: vault_balance,
     });
 
     Ok(())

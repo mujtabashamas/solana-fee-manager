@@ -2,8 +2,8 @@ use anchor_lang::prelude::*;
 
 use crate::{
     constants::{
-        CASHBACK_VAULT_SEED, CORE_VAULT_SEED, LOTTERY_VAULT_SEED, REFERRAL_VAULT_SEED,
-        SAFETY_RESERVE_VAULT_SEED, TREASURY_VAULT_SEED,
+        CASHBACK_VAULT_SEED, CORE_VAULT_SEED, GIVEAWAY_VAULT_SEED,
+        REFERRAL_VAULT_SEED, SAFETY_RESERVE_VAULT_SEED, TREASURY_VAULT_SEED,
     },
     errors::ErrorCode,
     events::SplitFeesEvent,
@@ -15,7 +15,7 @@ use crate::{
 #[derive(Accounts)]
 pub struct SplitFees<'info> {
     /// Configuration holding BPS ratios for fee splitting.
-    #[account(seeds = [Config::CONFIG_SEED_PREFIX], bump)]
+    #[account(mut, seeds = [Config::CONFIG_SEED_PREFIX], bump)]
     pub config_account: Box<Account<'info, Config>>,
 
     /// Vault holding accumulated fees to be distributed.
@@ -34,13 +34,13 @@ pub struct SplitFees<'info> {
     )]
     pub cashback_vault: SystemAccount<'info>,
 
-    /// Lottery vault to receive lottery portion of the fees.
+    /// Giveaway vault to receive giveaway portion of the fees.
     #[account(
         mut,
-        seeds = [LOTTERY_VAULT_SEED],
+        seeds = [GIVEAWAY_VAULT_SEED],
         bump
     )]
-    pub lottery_vault: SystemAccount<'info>,
+    pub giveaway_vault: SystemAccount<'info>,
 
     /// Referral vault to receive referral portion of the fees.
     #[account(
@@ -66,9 +66,8 @@ pub struct SplitFees<'info> {
     )]
     pub treasury_vault: SystemAccount<'info>,
 
-    /// Authorized governance signer.
-    #[account(address = config_account.governance @ErrorCode::UnauthorizedGovernance)]
-    pub governance: Signer<'info>,
+    /// Signer - can be governance or distributor
+    pub signer: Signer<'info>,
 
     /// System program used for SOL transfers.
     pub system_program: Program<'info, System>,
@@ -118,56 +117,76 @@ impl<'info> SplitFees<'info> {
 ///
 /// # Behavior  
 /// - Retrieves current lamports in core vault minus rent exemption.  
-/// - Distributes percentages to cashback, referral, lottery, safety reserve, and treasury vaults.  
+/// - Distributes percentages to cashback, referral, giveaway, safety reserve, and treasury vaults.  
 /// - Fee ratios are stored in the config and defined in basis points (1 BPS = 0.01%).
 pub fn split_fees(ctx: Context<SplitFees>) -> Result<()> {
-    let config_account = &ctx.accounts.config_account;
+    // Ensure the program is not paused
+    require!(!ctx.accounts.config_account.paused, ErrorCode::Paused);
+
+    // Check if signer is either governance or distributor
+    let signer_key = ctx.accounts.signer.key();
+    let is_authorized = signer_key == ctx.accounts.config_account.governance 
+        || signer_key == ctx.accounts.config_account.distributor;
+    
+    require!(is_authorized, ErrorCode::UnauthorizedGovernance);
+
+    let now = Clock::get()?.unix_timestamp;
 
     let core_vault = ctx.accounts.core_vault.to_account_info();
 
     let mut core_vault_sol_balance = core_vault.lamports();
     core_vault_sol_balance = core_vault_sol_balance.saturating_sub(Rent::get()?.minimum_balance(0));
 
+    // Extract BPS values to avoid borrowing conflicts
+    let cashback_bps = ctx.accounts.config_account.cashback_bps;
+    let giveaway_bps = ctx.accounts.config_account.giveaway_bps;
+    let referral_bps = ctx.accounts.config_account.referral_bps;
+    let safety_reserve_bps = ctx.accounts.config_account.safety_reserve_bps;
+    let treasury_bps = ctx.accounts.config_account.treasury_bps;
+
     let cashback_amount = ctx.accounts.distribute_fee(
         ctx.accounts.cashback_vault.to_account_info(),
         core_vault_sol_balance,
-        config_account.cashback_bps,
+        cashback_bps,
         ctx.bumps.core_vault,
     )?;
 
-    let lottery_amount = ctx.accounts.distribute_fee(
-        ctx.accounts.lottery_vault.to_account_info(),
+    let giveaway_amount = ctx.accounts.distribute_fee(
+        ctx.accounts.giveaway_vault.to_account_info(),
         core_vault_sol_balance,
-        config_account.lottery_bps,
+        giveaway_bps,
         ctx.bumps.core_vault,
     )?;
 
     let referral_amount = ctx.accounts.distribute_fee(
         ctx.accounts.referral_vault.to_account_info(),
         core_vault_sol_balance,
-        config_account.referral_bps,
+        referral_bps,
         ctx.bumps.core_vault,
     )?;
 
     let safety_reserve_amount = ctx.accounts.distribute_fee(
         ctx.accounts.safety_reserve_vault.to_account_info(),
         core_vault_sol_balance,
-        config_account.safety_reserve_bps,
+        safety_reserve_bps,
         ctx.bumps.core_vault,
     )?;
 
     let treasury_amount = ctx.accounts.distribute_fee(
         ctx.accounts.treasury_vault.to_account_info(),
         core_vault_sol_balance,
-        config_account.treasury_bps,
+        treasury_bps,
         ctx.bumps.core_vault,
     )?;
+
+    // Update last governance operation timestamp
+    ctx.accounts.config_account.last_governance_operation = now;
 
     // Emit event with the split fee details
     emit!(SplitFeesEvent {
         core_balance: core_vault_sol_balance,
         cashback_amount,
-        lottery_amount,
+        giveaway_amount,
         referral_amount,
         safety_reserve_amount,
         treasury_amount,

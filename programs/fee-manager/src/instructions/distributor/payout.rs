@@ -1,7 +1,11 @@
 use anchor_lang::prelude::*;
 
 use crate::{
-    errors::ErrorCode, events::PayoutEvent, states::*, types::vault::VaultType,
+    constants::{MAX_PAYOUT_AMOUNT, MIN_VAULT_BALANCE},
+    errors::ErrorCode,
+    events::PayoutEvent,
+    states::*,
+    types::{PayoutPurpose, VaultType},
     utils::sol::transfer_sol_from_vault,
 };
 
@@ -40,19 +44,65 @@ pub struct Payout<'info> {
 /// # Arguments
 /// - `vault_type` - The type of vault from which to pay out.
 /// - `amount` - The amount of lamports to transfer.
+/// - `purpose` - The purpose of the payout, must match vault type.
 ///
 /// # Constraints
 /// - Program must not be paused.
 /// - Core vault cannot be used for payout.
 /// - `vault` must be a valid PDA for the given `vault_type`.
 /// - `vault` must have enough lamports (excluding rent-exempt minimum).
-pub fn payout(ctx: Context<Payout>, vault_type: VaultType, amount: u64) -> Result<()> {
-    let config_account = &ctx.accounts.config_account;
+/// - Payout amount must not exceed MAX_PAYOUT_AMOUNT.
+/// - Vault must retain MIN_VAULT_BALANCE after payout.
+/// - Payout purpose must match vault type.
+pub fn payout(
+    ctx: Context<Payout>,
+    vault_type: VaultType,
+    amount: u64,
+    purpose: PayoutPurpose,
+) -> Result<()> {
+    let config_account = &mut ctx.accounts.config_account;
+
     // Ensure the program is not paused
     require!(!config_account.paused, ErrorCode::Paused);
 
     // Ensure it's not core vault
     require!(vault_type != VaultType::Core, ErrorCode::PayoutNotAllowed);
+
+    let now = Clock::get()?.unix_timestamp;
+
+    // Validate payout amount
+    require!(
+        amount <= MAX_PAYOUT_AMOUNT,
+        ErrorCode::AmountTooLarge
+    );
+
+    // Validate that payout purpose matches vault type
+    match vault_type {
+        VaultType::Cashback => {
+            require!(
+                purpose == PayoutPurpose::Cashback,
+                ErrorCode::InvalidPayoutPurpose
+            )
+        }
+        VaultType::Giveaway => {
+            require!(
+                purpose == PayoutPurpose::Giveaway,
+                ErrorCode::InvalidPayoutPurpose
+            )
+        }
+        VaultType::Referral => {
+            require!(
+                purpose == PayoutPurpose::Referrals,
+                ErrorCode::InvalidPayoutPurpose
+            )
+        }
+        VaultType::SafetyReserve | VaultType::Treasury => {
+            return Err(ErrorCode::PayoutNotAllowed.into());
+        }
+        _ => {
+            return Err(ErrorCode::InvalidVaultType.into());
+        }
+    }
 
     let seed = vault_type.as_seed();
     let vault = &ctx.accounts.vault;
@@ -66,6 +116,12 @@ pub fn payout(ctx: Context<Payout>, vault_type: VaultType, amount: u64) -> Resul
     let vault_balance = vault.lamports().checked_sub(rent_exempt).unwrap();
     require!(vault_balance >= amount, ErrorCode::InsufficientLamports);
 
+    // Ensure vault retains minimum balance after payout
+    require!(
+        vault_balance - amount >= MIN_VAULT_BALANCE,
+        ErrorCode::InsufficientVaultBalance
+    );
+
     // Transfer SOL from vault PDA to recipient
     transfer_sol_from_vault(
         vault.to_account_info(),
@@ -75,12 +131,16 @@ pub fn payout(ctx: Context<Payout>, vault_type: VaultType, amount: u64) -> Resul
         &[&[seed, &[bump]]],
     )?;
 
+    // Update last distributor operation timestamp
+    config_account.last_distributor_operation = now;
+
     // Emit an event to log the payout details
     emit!(PayoutEvent {
         recipient: ctx.accounts.recipient.key(),
         vault: vault.key(),
         vault_type,
-        amount
+        purpose,
+        amount,
     });
 
     Ok(())

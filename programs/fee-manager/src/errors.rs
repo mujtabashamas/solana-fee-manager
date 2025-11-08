@@ -28,4 +28,25 @@ pub enum ErrorCode {
 
     #[msg("Unauthorized governance")]
     UnauthorizedGovernance,
+
+    #[msg("Operation attempted too frequently")]
+    OperationTooFrequent,
+
+    #[msg("Payout amount exceeds maximum allowed")]
+    AmountTooLarge,
+
+    #[msg("Vault would fall below minimum balance threshold")]
+    InsufficientVaultBalance,
+
+    #[msg("Invalid payout purpose for this vault type")]
+    InvalidPayoutPurpose,
+
+    #[msg("Invalid vault type")]
+    InvalidVaultType,
+
+    #[msg("Governance change timelock has not been met")]
+    TimelockNotMet,
+
+    #[msg("No pending governance change")]
+    NoPendingChange,
 }

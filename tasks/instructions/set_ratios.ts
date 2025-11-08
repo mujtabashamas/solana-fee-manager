@@ -1,14 +1,14 @@
 import { program, GOVERNANCE_KEYPAIR } from '../constants';
-import { bps } from '../../tests/utils/format';
+import { bps } from '../../tests-old (deprc)/utils/format';
 
 async function setRations() {
   const txId = await program.methods
     .setRatios({
-      cashbackBps: null,
-      referralBps: null,
-      lotteryBps: null,
-      safetyReserveBps: bps(6),
-      treasuryBps: bps(52),
+      cashbackBps: bps(20),
+      referralBps: bps(20),
+      giveawayBps: bps(20),
+      safetyReserveBps: bps(20),
+      treasuryBps: bps(20),
     })
     .accounts({
       governance: GOVERNANCE_KEYPAIR.publicKey,

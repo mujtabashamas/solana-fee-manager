@@ -9,7 +9,7 @@ pub mod types;
 pub mod utils;
 
 use crate::instructions::*;
-use crate::types::vault::VaultType;
+use crate::types::vault::{PayoutPurpose, VaultType};
 
 declare_id!("11111111111111111111111111111111");
 
@@ -30,11 +30,17 @@ pub mod fee_manager {
     /// # Parameters
     /// - `vault_type`: The type of vault to withdraw from (e.g., Cashback, Treasury, etc.)
     /// - `amount`: The amount in lamports to payout
+    /// - `purpose`: The purpose of the payout, must match the vault type
     ///
     /// # Access
     /// Only authorized distributor can call this.
-    pub fn payout(ctx: Context<Payout>, vault_type: VaultType, amount: u64) -> Result<()> {
-        instructions::payout(ctx, vault_type, amount)
+    pub fn payout(
+        ctx: Context<Payout>,
+        vault_type: VaultType,
+        amount: u64,
+        purpose: PayoutPurpose,
+    ) -> Result<()> {
+        instructions::payout(ctx, vault_type, amount, purpose)
     }
 
     /// Initializes the config account with governance authority, vault bump seeds, and fee BPS ratios.
@@ -54,7 +60,7 @@ pub mod fee_manager {
     /// Migrates all funds from a given vault type to a new destination account.
     ///
     /// # Parameters
-    /// - `vault_type`: The vault type to migrate funds from (e.g., Cashback, Lottery, etc.)
+    /// - `vault_type`: The vault type to migrate funds from (e.g., Cashback, Giveaway, etc.)
     ///
     /// # Access
     /// Only callable by governance.
@@ -102,5 +108,13 @@ pub mod fee_manager {
     /// Only callable by governance.
     pub fn update_config(ctx: Context<UpdateConfig>, params: UpdateConfigParams) -> Result<()> {
         instructions::update_config(ctx, params)
+    }
+
+    /// Executes a pending governance change after the timelock period has elapsed.
+    ///
+    /// # Access
+    /// Only callable by governance.
+    pub fn execute_governance_change(ctx: Context<ExecuteGovernanceChange>) -> Result<()> {
+        instructions::execute_governance_change(ctx)
     }
 }

@@ -14,7 +14,7 @@ export const DISTRIBUTOR_KEYPAIR = anchor.web3.Keypair.fromSecretKey(Buffer.from
 
 export const program = new anchor.Program<FeeManager>(
   IDL as FeeManager,
-  new anchor.AnchorProvider(connection, new anchor.Wallet(DEPLOYER_KEYPAIR), {
+  new anchor.AnchorProvider(connection, new anchor.Wallet(GOVERNANCE_KEYPAIR), {
     commitment: 'confirmed',
   })
 );

@@ -8,14 +8,14 @@ import {
   DISTRIBUTOR_KEYPAIR,
 } from '../constants';
 import { PDA } from '../PDAs';
-import { bps } from '../../tests/utils/format';
+import { bps } from '../../tests-old (deprc)/utils/format';
 
 export const FEE_RATIOS = {
-  cashbackBps: bps(12),
-  referralBps: bps(20),
-  lotteryBps: bps(10),
-  safetyReserveBps: bps(6),
-  treasuryBps: bps(52),
+  cashbackBps: bps(20),
+  giveawayBps: bps(15),
+  referralBps: bps(10),
+  safetyReserveBps: bps(25),
+  treasuryBps: bps(30),
 };
 
 async function initializeConfig() {
@@ -23,7 +23,7 @@ async function initializeConfig() {
 
   const transferIx = (pdaKey: anchor.web3.PublicKey): anchor.web3.TransactionInstruction =>
     anchor.web3.SystemProgram.transfer({
-      fromPubkey: DEPLOYER_KEYPAIR.publicKey,
+      fromPubkey: GOVERNANCE_KEYPAIR.publicKey,
       toPubkey: pdaKey,
       lamports: rentExempt,
     });
@@ -31,7 +31,7 @@ async function initializeConfig() {
   const vaultsCreation = [
     transferIx(PDA.coreVault),
     transferIx(PDA.cashbackVault),
-    transferIx(PDA.lotteryVault),
+    transferIx(PDA.giveawayVault),
     transferIx(PDA.referralVault),
     transferIx(PDA.safetyReserveVault),
     transferIx(PDA.treasuryVault),
@@ -42,16 +42,16 @@ async function initializeConfig() {
       governance: GOVERNANCE_KEYPAIR.publicKey,
       distributor: DISTRIBUTOR_KEYPAIR.publicKey,
       cashbackBps: FEE_RATIOS.cashbackBps,
+      giveawayBps: FEE_RATIOS.giveawayBps,
       referralBps: FEE_RATIOS.referralBps,
-      lotteryBps: FEE_RATIOS.lotteryBps,
       safetyReserveBps: FEE_RATIOS.safetyReserveBps,
       treasuryBps: FEE_RATIOS.treasuryBps,
     })
     .preInstructions(vaultsCreation)
     .accounts({
-      payer: DEPLOYER_KEYPAIR.publicKey,
+      payer: GOVERNANCE_KEYPAIR.publicKey,
     })
-    .signers([DEPLOYER_KEYPAIR])
+    .signers([GOVERNANCE_KEYPAIR])
     .rpc();
 
   console.log('initialize tx => ', txId);

@@ -1,6 +1,11 @@
 use anchor_lang::prelude::*;
 
-use crate::{errors::ErrorCode, events::UpdateConfigEvent, states::*};
+use crate::{
+    constants::GOVERNANCE_CHANGE_DELAY,
+    errors::ErrorCode,
+    events::UpdateConfigEvent,
+    states::*,
+};
 
 /// Accounts required to perform an update on the configuration.
 #[derive(Accounts)]
@@ -34,24 +39,37 @@ pub struct UpdateConfigParams {
 /// - `params` - The `UpdateConfigParams` struct containing optional updates for governance and distributor addresses.
 ///
 /// # Constraints  
-/// - Caller must match the `config_account.governance`.  
+/// - Caller must match the `config_account.governance`.
 /// - Only fields explicitly provided in `params` will be updated (i.e., `Option<Pubkey>`)
 pub fn update_config(ctx: Context<UpdateConfig>, params: UpdateConfigParams) -> Result<()> {
     let config_account = &mut ctx.accounts.config_account;
 
-    // Apply updates only if the corresponding parameter is provided.
-    if let Some(governance) = params.governance {
-        config_account.governance = governance;
+    // Ensure the program is not paused
+    require!(!config_account.paused, ErrorCode::Paused);
+
+    let now = Clock::get()?.unix_timestamp;
+
+    // Handle governance updates with timelock
+    if let Some(new_governance) = params.governance {
+        // Set pending governance and calculate execution time
+        config_account.pending_governance = Some(new_governance);
+        config_account.governance_change_eta = now + GOVERNANCE_CHANGE_DELAY;
     }
 
+    // Apply distributor update immediately (no timelock required)
     if let Some(distributor) = params.distributor {
         config_account.distributor = distributor;
     }
+
+    // Update last governance operation timestamp
+    config_account.last_governance_operation = now;
 
     // Emit an event to log the updated configs.
     emit!(UpdateConfigEvent {
         governance: config_account.governance,
         distributor: config_account.distributor,
+        pending_governance: config_account.pending_governance,
+        governance_change_eta: config_account.governance_change_eta,
     });
 
     Ok(())
